@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>HD-HisabDesk v47.2</title>
+<meta name="robots" content="noindex"><title>HD-HisabDesk v47.3</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -103,7 +103,6 @@
   #ocrText { width:100%; height:130px; padding:6px; font:12px Consolas,'Nirmala UI',monospace; }
   .tab-btn { height:26px; padding:0 10px; border:0; border-bottom:2px solid transparent; background:none; cursor:pointer; }
   .tab-btn.active { border-color:var(--head); font-weight:700; }
-  .hl { background:#FFF176; }
   .panel.full { left:0; transform:none; width:100%; top:42px; bottom:24px; border-width:0; }
   .panel.full #regPaneActive { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; padding:8px; }
   .tools select { flex:0 0 auto; } .tools label { width:auto; }
@@ -122,10 +121,18 @@
   #batchCounts { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; } #batchNote { min-height:20px; margin-bottom:10px; font-weight:600; }
   .type { font-weight:400; margin-left:auto; margin-right:10px; } .type select { height:19px; border:1px solid #BDBDBD; border-radius:3px; background:#fff; font-size:12px; font-weight:700; }
   body.exp .adonly { display:none; }
-  #preview { max-width:780px; margin:0 auto; white-space:pre-wrap; line-height:1.7; font-size:13.5px; font-family:Shruti,'Nirmala UI',sans-serif; }
+  .panel[data-view=preview] { width:min(900px,98vw); } .panel[data-view=preview] > div { background:#D9D9D9; }
+  .paper { position:relative; width:612pt; height:792pt; margin:0 auto 14px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.35); }
+  .paper > div { position:absolute; left:72pt; top:72pt; width:468pt; overflow:hidden; }
   .pill { font-weight:700; } .pill.ok { color:var(--ok-tx); } .pill.warn { color:var(--err-tx); }
   #erpToast { position:fixed; right:16px; bottom:34px; z-index:90; padding:8px 14px; background:#323130; color:#fff; border-radius:3px; opacity:0; pointer-events:none; }
   #erpToast.show { opacity:1; }
+</style>
+<style id="letterCss">
+  .letter { width:468pt; color:#000; font:11pt/normal Shruti,'Nirmala UI','Noto Sans Gujarati',sans-serif; }
+  .letter p { margin:0; color:#000; font-size:0; text-align:justify; white-space:pre-wrap; }
+  .letter table { border-collapse:collapse; } .letter td { border:.5pt solid #000; padding:0 5.4pt; vertical-align:top; }
+  .hl { background:#FF0; }
 </style>
 </head>
 <body>
@@ -134,11 +141,11 @@
   <button type="button" class="btn" id="openBtn" data-idle data-gu="1. બિલ ખોલો">1. Open Bill</button>
   <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
   <button type="button" class="btn go" id="scanBtn" data-idle data-gu="2. બિલ વાંચો">2. Scan Bill</button>
-  <button type="button" class="btn" id="approveBtn" data-idle data-gu="3. મંજૂર અને આગળ">3. Approve & Next</button>
+  <button type="button" class="btn" data-open="preview" data-idle data-gu="3. પત્ર જુઓ">3. View Letter</button>
+  <button type="button" class="btn" id="approveBtn" data-idle data-gu="4. મંજૂર અને આગળ">4. Approve & Next</button>
   <i></i>
   <button type="button" class="btn plain" id="wordBtn" data-idle>Word</button>
   <button type="button" class="btn plain" id="pdfBtn" data-idle data-gu="PDF / પ્રિન્ટ">PDF / Print</button>
-  <button type="button" class="btn plain" data-open="preview" data-idle data-gu="પત્ર જુઓ">View Letter</button>
   <span class="gap"></span>
   <button type="button" class="btn plain" id="clearBtn" data-idle data-gu="નવું બિલ">New Bill</button>
   <button type="button" class="btn plain" data-open="batch"><span>Batch</span> (<span id="batchCount">0</span>)</button>
@@ -191,7 +198,7 @@
     <button type="button" class="tab-btn pv-tab" data-pv="p1" data-gu="આદેશ">Order</button>
     <button type="button" class="tab-btn pv-tab" data-pv="p2" data-gu="પ્રમાણપત્ર">Certificate</button>
     <button type="button" class="tab-btn pv-tab" data-pv="p3" data-gu="સાદર રજુ">Submission</button>
-    <label><input type="checkbox" id="hlToggle" checked> <span data-gu="પીળો રંગ">Yellow marks</span></label>
+    <span data-gu="પીળો રંગ ફક્ત અહીં દેખાય છે, Word કે પ્રિન્ટમાં નહીં">Yellow shows only here, not in Word or print</span>
     <button type="button" class="btn" id="copyBtn">Copy</button>
     <button type="button" class="btn" data-open="" data-gu="બંધ કરો">Close</button></header>
   <div><div id="preview"></div></div>
@@ -524,7 +531,6 @@ FIELDS.forEach(f => {
 });
 if ($('f_account')) $('f_account').addEventListener('change', e => { e.target.value = cleanAccount(e.target.value); render(); });
 if ($('f_ifsc')) $('f_ifsc').addEventListener('change', e => { e.target.value = cleanIFSC(e.target.value); render(); });
-if ($('hlToggle')) $('hlToggle').onchange = render;
 
 // ================= CALCULATIONS =================
 function calc() {
@@ -661,7 +667,8 @@ function roGujarati(s) {
   const m = s.replace(/\s/g, '').match(/^(?:INFO|MAHITI)\/VPN\/G\/(\d{4})-?(\d{2})\/ANYA?-?(\d+)$/i);
   return m ? `માહિતી/વપન/ગ/${guj(m[1])}-${guj(m[2])}/અન્ય-${guj(m[3])}` : s;
 }
-function filledLetterXml() {
+// The Word file and print have no yellow. For the screen, every filled-in detail is wrapped in the marks \uE000 and \uE001.
+function filledLetterXml(mark) {
   const c = calc();
   const dept = val('deptRef').match(/^(\S+ \S+) (.+)$/) || [, val('deptRef'), ''];
   const v = {
@@ -673,45 +680,84 @@ function filledLetterXml() {
     FY: guj(val('fy')), BUDGET: guj(val('budget')),
     BANK: val('bank'), PARTY: val('party'), ACCOUNT: val('account'), IFSC: val('ifsc'), BRANCH: val('branch')
   };
-  const xml = letterXml.replace(/\{\{(\w+)\}\}/g, (_, k) => escHtml(v[k]));
-  return $('hlToggle').checked ? xml : xml.replace(/<w:highlight [^>]*\/>/g, '');
+  const xml = letterXml.replace(/\{\{(\w+)\}\}/g, (_, k) => mark && v[k] ? '\uE000' + escHtml(v[k]) + '\uE001' : escHtml(v[k]));
+  return mark ? xml : xml.replace(/<w:highlight [^>]*\/>/g, '');
 }
 // Returns the 3 parts [આદેશ, પ્રમાણપત્ર, સાદર રજુ] as HTML or plain text
-function letterParts(html) {
+// with the same sizes, spacing and tables as the Word file
+function letterParts(html, mark) {
   if (!letterXml) return ['', '', ''];
   const kids = (n, tag) => [...n.children].filter(e => e.nodeName === tag);
   const has = (n, tag) => n.getElementsByTagName(tag)[0];
+  const pt = (n, a) => n && n.getAttribute(a) !== null ? +n.getAttribute(a) / 20 : null;
   let no = 0;
   const para = p => {
-    const jc = has(p, 'w:jc'), ind = has(p, 'w:ind'), num = has(p, 'w:numId');
-    const left = ind ? Math.max(0, +ind.getAttribute('w:left') || 0) / 20 : 0;
-    const mark = num ? (num.getAttribute('w:val') === '2' ? `${++no}. ` : '- ') : '';
+    const jc = has(p, 'w:jc'), ind = has(p, 'w:ind'), num = has(p, 'w:numId'), style = has(p, 'w:pStyle');
+    const sp = [...p.getElementsByTagName('w:spacing')].find(s => s.parentNode.nodeName === 'w:pPr');
+    const listed = style && style.getAttribute('w:val') === '8', plain = style && style.getAttribute('w:val') === '7';
+    const size = n => `font-size:${(+(has(n, 'w:sz') || { getAttribute: () => 22 }).getAttribute('w:val')) / 2}pt;`;
+    const bullet = num ? (num.getAttribute('w:val') === '2' ? `${++no}.` : '-') : '';
     const runs = [...p.getElementsByTagName('w:r')].map(r => {
       const t = [...r.getElementsByTagName('w:t')].map(x => x.textContent).join('');
-      if (!html) return t;
-      const s = (has(r, 'w:b') ? 'font-weight:700;' : '') + (has(r, 'w:u') ? 'text-decoration:underline;' : '');
-      return `<span${has(r, 'w:highlight') ? ' class="hl"' : ''} style="${s}">${escHtml(t)}</span>`;
+      if (!html || !t) return t;
+      const f = has(r, 'w:rFonts'), theme = f && f.getAttribute('w:asciiTheme');
+      const latin = f && f.getAttribute('w:ascii') || { minorBidi: 'Arial', majorBidi: 'Times New Roman' }[theme] || 'Calibri';
+      const s = size(r) + `font-family:${latin},Shruti,'Nirmala UI','Noto Sans Gujarati',sans-serif;` + (has(r, 'w:b') ? 'font-weight:700;' : '') + (has(r, 'w:u') ? 'text-decoration:underline;' : '');
+      const text = escHtml(t).replace(/\uE000/g, '<span class="hl">').replace(/\uE001/g, '</span>');
+      return `<span${has(r, 'w:highlight') ? ' class="hl"' : ''} style="${s}">${text}</span>`;
     }).join('');
-    if (!html) return mark + runs + '\n';
-    return `<p style="margin:0;text-align:${jc && jc.getAttribute('w:val') === 'center' ? 'center' : 'justify'};padding-left:${left}pt">${mark}${runs || '&nbsp;'}</p>`;
+    if (!html) return (bullet && bullet + ' ') + runs + '\n';
+    const left = pt(ind, 'w:left') ?? (num || listed ? 36 : 0);
+    const first = (pt(ind, 'w:firstLine') || 0) - (pt(ind, 'w:hanging') ?? (num && !ind ? 18 : 0));
+    const auto = sp && sp.getAttribute('w:beforeAutospacing') === '1';
+    const after = auto ? 14 : pt(sp, 'w:after') ?? (plain ? 0 : 10);
+    const align = jc && jc.getAttribute('w:val') === 'center' ? 'text-align:center;' : '';
+    return `<p style="${align}padding:${auto ? 14 : 0}pt 0 ${after}pt ${left}pt;text-indent:${first}pt">${bullet && `<span style="${size(p)}display:inline-block;text-indent:0;min-width:${-first}pt">${bullet}</span>`}${runs || `<span style="${size(p)}">&nbsp;</span>`}</p>`;
   };
   const table = t => {
-    const rows = kids(t, 'w:tr').map(tr => kids(tr, 'w:tc').map(tc => {
-      const span = has(tc, 'w:gridSpan');
-      const body = kids(tc, 'w:p').map(para).join('');
-      return html ? `<td colspan="${span ? span.getAttribute('w:val') : 1}" style="border:1px solid #000;padding:3px 6px;vertical-align:top">${body}</td>` : body.trim();
-    }));
-    return html
-      ? `<table style="width:100%;border-collapse:collapse;margin:8px 0">${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</table>`
-      : rows.map(r => r.join(' | ')).join('\n') + '\n';
+    const rows = kids(t, 'w:tr').map(tr => {
+      const cells = kids(tr, 'w:tc').map(tc => {
+        const span = has(tc, 'w:gridSpan'), mid = has(tc, 'w:vAlign');
+        const body = kids(tc, 'w:p').map(para).join('');
+        return html ? `<td colspan="${span ? span.getAttribute('w:val') : 1}"${mid ? ' style="vertical-align:middle"' : ''}>${body}</td>` : body.trim();
+      });
+      return html ? `<tr style="height:${pt(has(tr, 'w:trHeight'), 'w:val') || 0}pt">${cells.join('')}</tr>` : cells.join(' | ');
+    });
+    if (!html) return rows.join('\n') + '\n';
+    const cols = [...t.getElementsByTagName('w:gridCol')].map(c => pt(c, 'w:w'));
+    return `<table style="width:${cols.reduce((a, b) => a + b, 0)}pt;margin-left:${pt(has(t, 'w:tblInd'), 'w:w') || 0}pt"><colgroup>${cols.map(w => `<col style="width:${w}pt">`).join('')}</colgroup>${rows.join('')}</table>`;
   };
   const parts = [''];
-  const body = new DOMParser().parseFromString(filledLetterXml(), 'application/xml').getElementsByTagName('w:body')[0];
+  const body = new DOMParser().parseFromString(filledLetterXml(mark), 'application/xml').getElementsByTagName('w:body')[0];
   [...body.children].forEach(n => {
     if (n.nodeName === 'w:p') { if (has(n, 'w:pageBreakBefore')) parts.push(''); parts[parts.length - 1] += para(n); }
     else if (n.nodeName === 'w:tbl') parts[parts.length - 1] += table(n);
   });
-  return parts;
+  // empty lines at the end of a part would only add a blank sheet
+  return html ? parts.map(s => s.replace(/(<p [^>]*><span [^>]*>&nbsp;<\/span><\/p>)+$/, '')) : parts;
+}
+// Shows one part as sheets of paper. Each sheet is a window on the same text, cut between two lines or table rows.
+function showSheets(html) {
+  const probe = document.createElement('div');
+  probe.className = 'letter';
+  probe.innerHTML = html;
+  $('preview').append(probe);
+  const top = probe.getBoundingClientRect().top, room = 648 * 96 / 72;
+  const lines = [...probe.querySelectorAll('tr')].map(e => e.getBoundingClientRect());
+  probe.querySelectorAll(':scope > p').forEach(p => { const g = document.createRange(); g.selectNodeContents(p); lines.push(...g.getClientRects()); });
+  const cuts = [0], total = Math.max(...lines.map(l => l.bottom)) - top;
+  while (total - cuts.at(-1) > room + 4) {
+    let end = cuts.at(-1) + room;
+    for (let hit; (hit = lines.find(l => l.top - top < end - 4 && l.bottom - top > end + 1));) end = hit.top - top - 3;
+    cuts.push(end > cuts.at(-1) + 20 ? end : cuts.at(-1) + room);
+  }
+  probe.remove();
+  cuts.forEach((from, i) => {
+    const page = document.createElement('div');
+    page.className = 'paper';
+    page.innerHTML = `<div style="height:${Math.min(room, (cuts[i + 1] || total) - from)}px"><div class="letter" style="margin-top:${-from}px">${html}</div></div>`;
+    $('preview').append(page);
+  });
 }
 const docText = html => letterParts(html).join('');
 
@@ -891,7 +937,6 @@ function render() {
       try { el.setSelectionRange(activeSelStart, activeSelEnd); } catch (_) {}
     }
   }
-  $('preview').innerHTML = docText(true);
 
   const { iss, flags } = qcIssues();
   $('qc').innerHTML = [...iss].sort((a, b) => '❌⚠✅'.indexOf(a[0]) - '❌⚠✅'.indexOf(b[0]))
@@ -951,14 +996,15 @@ async function findPages() {
   const list = pages, score = [], workers = [];
   const best = k => score.reduce((b, s, i) => s && (b < 0 || s[k] > score[b][k]) ? i : b, -1);
   const sure = () => best('inv') >= 0 && score[best('inv')].inv >= 5 && score[best('ro')].ro >= 4;
-  let next = 0;
+  let next = 0, over = false;
   const run = async () => {
     let w = null;
-    while (next < list.length && !sure() && pages === list) {
+    while (next < list.length && !over && !sure() && pages === list) {
       const i = next++, p = list[i];
       if (p.text && p.text.length > 100) { score[i] = pageScores(p.text); continue; }
       if (!w) {
         w = await Tesseract.createWorker();
+        if (over) return w.terminate();
         workers.push(w);
         await w.loadLanguage('guj+eng');
         await w.initialize('guj+eng');
@@ -966,11 +1012,12 @@ async function findPages() {
       score[i] = pageScores((await w.recognize(prepCanvas(p.canvas, 1000).toDataURL('image/png'))).data.text);
     }
   };
-  // stop as soon as both pages are certain, without waiting for a slow newspaper page
+  // stop as soon as both pages are certain, without waiting for a slow newspaper page, and after 60 seconds in any case
   let timer;
-  const early = new Promise(ok => { timer = setInterval(() => { if (sure() || pages !== list) ok(); }, 150); });
-  try { await Promise.race([Promise.all([run(), run(), run()]), early]); }
-  finally { clearInterval(timer); workers.forEach(w => w.terminate()); }
+  const started = Date.now(), one = () => run().catch(err => console.warn(err));
+  const early = new Promise(ok => { timer = setInterval(() => { if (sure() || pages !== list || Date.now() - started > 60000) ok(); }, 150); });
+  try { await Promise.race([Promise.all([one(), one(), one()]), early]); }
+  finally { over = true; clearInterval(timer); workers.forEach(w => w.terminate()); }
   if (pages !== list) return;
   const ro = best('ro'), inv = best('inv');
   const roOk = ro >= 0 && score[ro].ro >= 3, invOk = inv >= 0 && score[inv].inv >= 3;
@@ -1488,11 +1535,10 @@ $('pdfBtn').onclick = async () => {
   const w = window.open('', '_blank');
   w.document.write(`<html><head><meta charset="utf-8"><title>${escHtml(importedName)}_payment_advice</title>
   <style>
-    @page{size:A4;margin:18mm}
-    body{font-family:Shruti,'Nirmala UI','Noto Sans Gujarati',sans-serif;font-size:11pt;line-height:1.6;color:#000;margin:0;white-space:pre-wrap}
-    .hl{background:#ff0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4;margin:97pt 63.5pt}
+    body{margin:0} ${$('letterCss').textContent}
     section+section{page-break-before:always} tr{page-break-inside:avoid}
-  </style></head><body>${parts.map(s => `<section>${s}</section>`).join('')}
+  </style></head><body>${parts.map(s => `<section class="letter">${s}</section>`).join('')}
   <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);
   w.document.close();
 };
@@ -1864,8 +1910,9 @@ function setRegisterTab(tab) {
 
 function renderPreviewSection() {
   if (!isAd()) { $('preview').textContent = L('The payment letter is worded for newspaper advertisements only. This bill type has no letter format yet.', 'ચુકવણી પત્રનું લખાણ ફક્ત સમાચારપત્રની જાહેરાત માટે છે. આ પ્રકારના બિલ માટે પત્રનો નમૂનો હજી નથી.'); return; }
-  const parts = letterParts(true);
-  $('preview').innerHTML = previewMode === 'all' ? parts.join('') : parts[+previewMode[1] - 1];
+  $('preview').innerHTML = '';
+  const parts = letterParts(true, true);
+  (previewMode === 'all' ? parts : [parts[+previewMode[1] - 1]]).forEach(showSheets);
 }
 
 const _origRender = render;
@@ -1896,7 +1943,7 @@ async function sleepMs(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function readGemini(targetPages, apiKey, inBatch) {
+async function readGemini(targetPages, apiKey, inBatch, findIt) {
   const parts = [];
   const prompt = `Extract the data of one Indian bill as strict JSON matching this schema:
 {
@@ -1949,12 +1996,12 @@ bill_ro_date is the RO date printed on the Invoice page, if any.
 ro_date is the date at the top of the RO Letter page (તા.), read digit by digit; if there is no RO Letter page, use the RO date on the invoice.
 If several bank accounts are printed, use the first one, and take bank, account, ifsc and branch from that same one.
 Use empty string or 0 if not present. Do not invent numbers.`;
-  parts.push({ text: prompt });
+  parts.push({ text: prompt + (findIt ? '\nThe page roles are not known. Decide which page is the vendor\'s invoice (not an advance receipt, letter or newspaper page) and which is the RO Letter, and read only those. Also return "invoice_page" and "ro_page" as page numbers, 0 if there is none.' : '') });
 
   for (const p of targetPages) {
     const cv = prepCanvas(p.canvas, 1600);
     const b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1];
-    parts.push({ text: `Page Role: ${p.label}` });
+    parts.push({ text: findIt ? `Page ${pages.indexOf(p) + 1}` : `Page Role: ${p.label}` });
     parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
   }
 
@@ -2188,11 +2235,21 @@ async function pauseUntil(time) {
     await sleepMs(Math.min(1000, time - Date.now()));
   }
 }
-async function geminiInBatch(targets, key) {
+// Waits for a step, but not after its time limit or once Pause is pressed
+async function within(seconds, work) {
+  const end = Date.now() + seconds * 1000;
+  let timer;
+  const limit = new Promise((_, no) => { timer = setInterval(() => {
+    if (batchStop) no(Object.assign(new Error('stopped'), { stopped: true }));
+    else if (Date.now() > end) no(new Error(L('Took too long', 'બહુ વાર લાગી')));
+  }, 300); });
+  try { return await Promise.race([work, limit]); } finally { clearInterval(timer); }
+}
+async function geminiInBatch(targets, key, findIt) {
   for (let w = 0; ; w++) {
     await pauseUntil(lastCall + 1000 * Math.max(0, +$('batchGap').value || 0));
     lastCall = Date.now();
-    try { return await readGemini(targets, key, true); }
+    try { return await within(600, readGemini(targets, key, true, findIt)); }
     catch (err) {
       if (!err.wait) throw err;
       const until = Date.now() + [1, 3, 10, 30][Math.min(w, 3)] * 60000, at = new Date(until).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -2220,17 +2277,28 @@ async function runBatch() {
   let done = 0;
   try {
     for (let rec; !batchStop && (rec = docList.find(r => r.status === 'Waiting'));) {
-      setNote(L(`Reading bill ${done + 1} of ${total}: ${rec.input}`, `બિલ ${done + 1} / ${total} વંચાય છે: ${rec.input}`));
+      const step = (en, gu) => setNote(L(`Bill ${done + 1} of ${total}: ${rec.input}. ${en}...`, `બિલ ${done + 1} / ${total}: ${rec.input}. ${gu}...`));
+      step('Opening the file', 'ફાઇલ ખૂલે છે');
       try {
         const f = await dbRun('files', 'readonly', s => s.get(rec.id));
         if (!f) throw new Error(L('The file is missing', 'ફાઇલ નથી'));
         setCurrent(rec.id, null);
         importedName = rec.input;
         resetForm();
-        pages = await loadPages(f.blob);
-        const found = await autoPages();
+        pages = [];
+        const opened = await within(60, loadPages(f.blob)).catch(err => { if (err.stopped) throw err; return within(60, loadPages(f.blob)); });
+        pages = opened;
+        step('Finding the invoice page', 'બિલનું પાનું શોધાય છે');
+        showViewerPage(0);
+        const found = await within(90, autoPages());
         showViewerPage(Math.max(0, pages.findIndex(p => p.label === 'Invoice')));
-        const payload = await geminiInBatch(scanTargets(), key);
+        step('Gemini is reading', 'Gemini વાંચે છે');
+        const payload = await geminiInBatch(found ? scanTargets() : pages.slice(0, 12), key, !found);
+        if (!found) {
+          if (pages[payload.invoice_page - 1]) setPage('Invoice', payload.invoice_page - 1);
+          if (pages[payload.ro_page - 1] && payload.ro_page !== payload.invoice_page) setPage('RO Letter', payload.ro_page - 1);
+          showViewerPage(Math.max(0, pages.findIndex(p => p.label === 'Invoice')));
+        }
         $('ocrText').value = JSON.stringify(payload, null, 2);
         applyGeminiPayloadToForm(payload);
         extractionMode = 'cloud_gemini';
@@ -2267,7 +2335,7 @@ async function runBatch() {
 $('batchAdd').onclick = () => $('batchFiles').click();
 $('batchFiles').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await addToBatch(f).catch(err => setNote(L('Files could not be added: ', 'ફાઇલ ઉમેરાઈ નહીં: ') + err.message)); };
 $('batchStart').onclick = runBatch;
-$('batchPause').onclick = () => { batchStop = true; setNote(L('Pausing after this bill...', 'આ બિલ પછી અટકશે...')); };
+$('batchPause').onclick = () => { batchStop = true; setNote(L('Pausing...', 'અટકે છે...')); };
 $('batchRetry').onclick = async () => { for (const r of docList.filter(r => r.status === 'Failed')) await putBill({ ...r, status: 'Waiting', issues: [] }); renderList(); };
 $('batchCheck').onclick = () => batchRunning ? showToast(L('Pause the batch first', 'પહેલાં batch અટકાવો')) : openNext();
 window.addEventListener('beforeunload', e => { if (batchRunning) e.preventDefault(); });
