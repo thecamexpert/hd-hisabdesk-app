@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>HD-HisabDesk v47.3</title>
+<meta name="robots" content="noindex"><title>HD-HisabDesk v47.4</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -382,13 +382,14 @@ let batchRunning = false, batchStop = false, batchNote = '', lastCall = 0;
 let docList = [];
 let recycleBin = [];
 let draftTimer = null;
+let scanning = null; // the scan that is running; New Bill stops it
 
 const $ = id => document.getElementById(id);
 const val = k => ($('f_' + k) ? $('f_' + k).value.trim() : '');
 const setVal = (k, v) => { if ($('f_' + k) && v !== undefined && v !== null && String(v).trim() !== '') $('f_' + k).value = String(v).trim(); };
 const num = k => parseFloat(String(val(k)).replace(/,/g, '')) || 0;
 const escHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const asciiDigits = s => String(s || '').replace(/[૦-૯]/g, d => GUJ_DIGITS[d] || d);
+const asciiDigits = s => String(s || '').replace(/[૦-૯]/g, d => GUJ_DIGITS[d] || d).replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d));
 const guj = s => String(s ?? '').replace(/\d/g, d => '૦૧૨૩૪૫૬૭૮૯'[d]);
 const money = n => guj(Math.round(n || 0).toLocaleString('en-IN'));
 const moneyP = n => Number.isInteger(+(+n || 0).toFixed(2)) ? money(n) : guj(inr(n));
@@ -522,6 +523,19 @@ FIELDS.forEach(f => {
     queueSave();
   });
 });
+// Saved bills that were read before the letter numbers were typed get them too. Approved bills are not changed.
+async function fillLetterNumbers() {
+  for (const r of docList.filter(r => r.id !== curId && r.category === 'Advertisement' && ['Ready', 'Check'].includes(r.status))) {
+    const missing = LETTER_REFS.filter(k => !r.fields[k] && savedRefs[k]);
+    if (!missing.length) continue;
+    const names = missing.flatMap(k => [FIELDS.find(f => f[0] === k)[1], GU_LABELS[k]]);
+    const issues = r.issues.filter(x => !names.some(n => x.startsWith('❌ ' + n + ' ')));
+    const fields = { ...r.fields, ...Object.fromEntries(missing.map(k => [k, savedRefs[k]])) };
+    await putBill({ ...r, fields, issues, status: r.issues.length && !issues.length ? 'Ready' : r.status });
+  }
+  renderList();
+}
+LETTER_REFS.forEach(k => $('f_' + k).addEventListener('change', () => fillLetterNumbers().catch(err => console.warn(err))));
 ['billDate','roDate','adDate'].forEach(k => {
   const el = $('f_' + k);
   if (el) {
@@ -786,6 +800,11 @@ function qcIssues() {
   if (ad && c.gst > 0 && Math.abs(c.gst - gstDue) > 1) iss.push(L(`❌ GST ₹ ${inr(c.gst)} is wrong. ${val('gstPct')}% of ₹ ${inr(c.tax)} = ₹ ${inr(gstDue)}. Check the digits`, `❌ GST ₹ ${inr(c.gst)} બરાબર નથી. ₹ ${inr(c.tax)} ના ${val('gstPct')}% = ₹ ${inr(gstDue)}. આંકડા ચકાસો`));
   const itemsNet = c.sub > 0 ? c.sub + num('colourAmt') - num('discountAmt') : 0;
   if (itemsNet > 0 && val('netAmount') !== '' && Math.abs(itemsNet - num('netAmount')) > 1) iss.push(L(`⚠ Items add up to ₹ ${inr(itemsNet)} but the amount before GST is ₹ ${inr(num('netAmount'))}`, `⚠ આવૃત્તિનો સરવાળો ₹ ${inr(itemsNet)} અને GST પહેલાંની રકમ ₹ ${inr(num('netAmount'))} મળતાં નથી`));
+  editions.forEach((e, i) => {
+    const q = +e[5] || 0, r = +e[6] || 0, a = +e[7] || 0;
+    // a rate is printed with two decimals, so the amount may differ by up to half a paisa per unit
+    if (q > 0 && r > 0 && a > 0 && Math.abs(q * r - a) > 1 + q * 0.005) iss.push(L(`⚠ Row ${i + 1}: ${q} × ${r} is ₹ ${inr(q * r)}, but the amount is ₹ ${inr(a)}. Check quantity and rate`, `⚠ લાઇન ${i + 1}: ${q} × ${r} = ₹ ${inr(q * r)}, પણ રકમ ₹ ${inr(a)} છે. જથ્થો અને દર ચકાસો`));
+  });
   // Gujarati or English only: a mix with other scripts means the scan misread it
   if (val('roNo') && !/^([\x20-\x7E]+|[\u0A80-\u0AFF\d\s\/.\-]+)$/.test(val('roNo')) || val('roNo') && !/\d$/.test(asciiDigits(val('roNo')))) { iss.push(L(`❌ RO no. was not read properly: ${val('roNo')}`, `❌ RO નંબર બરાબર વંચાયો નથી: ${val('roNo')}`)); flags.roNo = true; }
   if (!ad && !hasBank && $('billType').value !== 'Food') iss.push(L('⚠ No bank details on the bill', '⚠ બિલમાં બેંક વિગત નથી'));
@@ -797,6 +816,8 @@ function qcIssues() {
   if (billRo && val('roNo') && lastNo(billRo) !== lastNo(val('roNo'))) iss.push(L(`⚠ RO no. differs: bill ${billRo}, RO letter ${val('roNo')}`, `⚠ RO નંબર અલગ છે: બિલમાં ${billRo}, RO પત્રમાં ${val('roNo')}`));
   const billRoDate = normDate(($('ocrText').value.match(/"bill_ro_date":\s*"([^"]*)"/) || [])[1] || '');
   if (billRoDate && val('roDate') && billRoDate !== val('roDate')) iss.push(L(`⚠ RO date differs: bill ${billRoDate}, RO letter ${val('roDate')}`, `⚠ RO તારીખ અલગ છે: બિલમાં ${billRoDate}, RO પત્રમાં ${val('roDate')}`));
+  const unsure = ($('ocrText').value.match(/"ro_date_unsure":\s*"([^"]*)"/) || [])[1];
+  if (unsure && unsure === val('roDate')) iss.push(L(`⚠ RO date ${unsure} is not certain. Compare it with the RO letter`, `⚠ RO તારીખ ${unsure} ચોક્કસ નથી. RO પત્ર સાથે સરખાવો`));
   if (!(c.tot > 0)) iss.push(L('❌ Total amount is empty', '❌ કુલ રકમ ખાલી છે'));
   if (ad && !(c.gst > 0) && num('gstPct') > 0) iss.push(L(`❌ GST amount is empty (${val('gstPct')}%)`, `❌ GST રકમ ખાલી છે (${val('gstPct')}%)`));
 
@@ -814,6 +835,8 @@ function qcIssues() {
       iss.push(L(`❌ ${n} ${val(k)} is outside financial year ${val('fy')}`, `❌ ${n} ${val(k)} નાણાકીય વર્ષ ${val('fy')} ની બહાર છે`)); flags[k] = true;
     }
   });
+
+  if (ad && realDate(val('roDate')) > realDate(val('adDate')) && val('adDate') && realDate(val('adDate'))) iss.push(L(`⚠ RO date ${val('roDate')} is after the ad date ${val('adDate')}`, `⚠ RO તારીખ ${val('roDate')} જાહેરાત તારીખ ${val('adDate')} પછીની છે`));
 
   const ifsc = cleanIFSC(val('ifsc'));
   const pre = ifsc.slice(0,4);
@@ -1104,22 +1127,26 @@ $('file').addEventListener('change', async e => {
   const f = files[0];
   if (!f || batchRunning) return;
   if (files.length > 1) { switchView('batch'); e.target.value = ''; return addToBatch(files); }
+  if (scanBusy()) { e.target.value = ''; return; }
   const known = docList.find(r => r.key === fileKey(f));
   if (known) { e.target.value = ''; showToast(L('This bill is already saved. Opening it.', 'આ બિલ પહેલેથી સેવ છે. ખૂલે છે.')); return openBill(known.id); }
   await flushSave();
-  openToken++;
+  const token = ++openToken;
   setCurrent(null, f);
   resetForm();
   importedName = f.name.replace(/\.[^.]+$/, '');
   pages = [];
   $('status').innerHTML = `<div class="badge-warn">${escHtml(f.name)} ${L('is opening...', 'ખૂલે છે...')}</div>`;
   try {
-    pages = await loadPages(f);
+    const loaded = await loadPages(f);
+    if (token !== openToken) return; // another bill was opened meanwhile
+    pages = loaded;
     await openPages();
   } catch (err) {
+    if (token !== openToken) return;
     $('status').innerHTML = `<div class="badge-warn">${L('⚠ The file could not be opened:', '⚠ ફાઇલ ખૂલી નહીં:')} ${escHtml(err.message)}</div>`;
   } finally {
-    e.target.value = '';
+    if (token === openToken) e.target.value = '';
   }
 });
 
@@ -1520,7 +1547,7 @@ async function downloadWord() {
 // The letter's wording is only about newspaper advertisements
 const noLetter = () => !isAd() && (alert(L('The payment letter is worded for newspaper advertisements only. This bill type has no letter format yet.', 'ચુકવણી પત્રનું લખાણ ફક્ત સમાચારપત્રની જાહેરાત માટે છે. આ પ્રકારના બિલ માટે પત્રનો નમૂનો હજી નથી.')), true);
 $('wordBtn').onclick = async () => {
-  if (noLetter()) return;
+  if (scanBusy() || noLetter()) return;
   try {
     if (await approveCurrent()) await downloadWord();
   } catch (e) {
@@ -1529,7 +1556,7 @@ $('wordBtn').onclick = async () => {
 };
 
 $('pdfBtn').onclick = async () => {
-  if (noLetter()) return;
+  if (scanBusy() || noLetter()) return;
   const parts = letterParts(true);
   if (!await approveCurrent()) return;
   const w = window.open('', '_blank');
@@ -1632,10 +1659,15 @@ function showBlankBill() {
   $('invEmpty').style.display = '';
 }
 let openToken = 0;
+// While a bill is being read nothing else may be opened or saved, or its details would go to the wrong bill
+function scanBusy() {
+  if (scanning) showToast(L('Please wait, the bill is being read. To stop it, press New Bill.', 'થોભો, બિલ વંચાય છે. અટકાવવા "નવું બિલ" દબાવો.'), 4000);
+  return !!scanning;
+}
 async function openBill(id) {
   if (batchRunning) return showToast(L('Pause the batch first', 'પહેલાં batch અટકાવો'));
   const rec = docList.find(r => r.id === id);
-  if (!rec) return;
+  if (!rec || scanBusy()) return;
   await flushSave();
   const token = ++openToken;
   switchView('');
@@ -1676,6 +1708,7 @@ async function openNext(vendor) {
   $('status').innerHTML = `<span class="badge-ok">${L('✓ Approved. No more bills to check.', '✓ મંજૂર. તપાસવાનું કોઈ બિલ બાકી નથી.')}</span>`;
 }
 $('approveBtn').onclick = async () => {
+  if (scanBusy()) return;
   if (!pages.length && !val('billNo') && !val('vendor')) return showToast(L('Open a bill first', 'પહેલાં બિલ ખોલો'));
   try {
     if (!await approveCurrent()) return;
@@ -1685,6 +1718,7 @@ $('approveBtn').onclick = async () => {
 };
 
 async function moveToRecycle(id) {
+  if (scanBusy()) return;
   const rec = docList.find(r => r.id === id);
   if (!rec || batchRunning) return showToast(L('Pause the batch first', 'પહેલાં batch અટકાવો'));
   docList = docList.filter(r => r.id !== id);
@@ -1857,6 +1891,7 @@ async function loadBills() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 }
 $('clearBtn').onclick = async () => {
+  if (scanning) { scanning = null; savePending = false; $('scanBtn').disabled = false; }
   await flushSave();
   openToken++;
   setCurrent(null, null);
@@ -1983,7 +2018,8 @@ bill_type is Advertisement for newspaper advertisement bills, Food for meals, sn
 colour_extra_amt is any colour, service or other extra charge added before GST, and discount_amt any discount subtracted before GST, in rupees.
 net_amount is the taxable amount BEFORE GST. grand_total is the final payable amount INCLUDING GST and round-off.
 If several GST rates are printed, sgst_amt, cgst_amt and igst_amt are the totals over all rates, and the percentages are 0.
-items[].qty is the quantity; items[].amount is the line amount before GST.
+items[].qty is the quantity; items[].amount is the line amount before GST, so qty × rate = amount.
+For advertisements items[].size is only the height in cm (25), items[].col only the number of columns (4), and items[].qty the total space in cm (25 × 4 = 100).
 items[].date is the date the advertisement was published (insertion date), not the bill date.
 The customer (To / M/s / Client) is always the Director of Social Defence (Samaj Suraksha), Gandhinagar. The vendor is the newspaper, shop, hotel or supplier that issued the bill.
 vendor_gu is only for advertisement bills: the newspaper's name in Gujarati script, without edition, city or the word દૈનિક unless it is part of the name.
@@ -2047,6 +2083,36 @@ Use empty string or 0 if not present. Do not invent numbers.`;
   lastErr = lastErr || new Error('Gemini did not answer');
   lastErr.wait = busyModels > 0;
   throw lastErr;
+}
+
+// Gemini often mixes up the Gujarati digits ૫, ૬ and ૯, so the RO letter's date is also read on this computer.
+// Order of trust: this computer's reading, the RO date printed on the bill, Gemini's reading.
+async function readRoDate(p) {
+  const top = document.createElement('canvas');
+  top.width = 2000;
+  top.height = Math.round(p.canvas.height * 0.45 * 2000 / p.canvas.width);
+  top.getContext('2d').drawImage(p.canvas, 0, 0, p.canvas.width, p.canvas.height * 0.45, 0, 0, top.width, top.height);
+  const w = await Tesseract.createWorker();
+  try {
+    await w.loadLanguage('guj');
+    await w.initialize('guj');
+    const text = asciiDigits((await w.recognize(top.toDataURL('image/png'))).data.text);
+    const m = text.match(/તા\s*[.:,]*\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/);
+    return m ? normDate(`${m[1]}/${m[2]}/${m[3]}`) : '';
+  } finally { w.terminate(); }
+}
+async function checkRoDate(d) {
+  const p = pages.find(x => x.label === 'RO Letter');
+  if (!p || d.bill_type !== 'Advertisement') return;
+  let here = '';
+  try { here = await Promise.race([readRoDate(p), sleepMs(30000).then(() => '')]); } catch (err) { console.warn(err); }
+  const real = s => /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/20\d\d$/.test(s) ? s : '';
+  const gemini = real(normDate(d.ro_date)), bill = real(normDate(d.bill_ro_date));
+  const best = real(here) || bill || gemini;
+  if (!best) return;
+  d.ro_date = best;
+  // sure only when two of the three readings agree
+  if ([here, gemini, bill].filter(x => x === best).length < 2) d.ro_date_unsure = best;
 }
 
 function applyGeminiPayloadToForm(d) {
@@ -2159,22 +2225,32 @@ const scanTargets = () => { const s = pages.filter(p => p.label !== 'None'); ret
 // Gemini models first when a key is saved, then Cloud OCR, then this computer's own OCR
 async function scanBill() {
   if ($('scanBtn').disabled) return;
-  if (finding) { $('scanBtn').disabled = true; await finding; await sleepMs(0); $('scanBtn').disabled = false; }
+  const mine = scanning = {}, stopped = () => scanning !== mine;
+  $('scanBtn').disabled = true;
+  try { await readBill(stopped); }
+  finally { if (!stopped()) { scanning = null; $('scanBtn').disabled = false; } }
+}
+async function readBill(stopped) {
+  // a file that finishes opening meanwhile starts its own search
+  for (let f; finding && finding !== f;) { f = finding; await f; await sleepMs(0); }
+  if (stopped()) return;
   if (!pages.length) return showToast(L('Open a bill first', 'પહેલાં બિલ ખોલો'));
   const targets = scanTargets(), key = $('geminiApiKey').value.trim(), failed = [];
   let mode = '';
-  $('scanBtn').disabled = true;
   savePending = false;
   resetForm();
   try {
     if (key) {
       try {
         const payload = await readGemini(targets, key);
+        await checkRoDate(payload);
+        if (stopped()) return;
         $('ocrText').value = JSON.stringify(payload, null, 2);
         applyGeminiPayloadToForm(payload);
         mode = 'cloud_gemini';
       } catch (err) { failed.push('Gemini'); console.warn(err); }
     }
+    if (stopped()) return;
     if (!mode && askCloud('OCR.space')) {
       try {
         busy(L('Cloud OCR is reading the bill...', 'Cloud OCR બિલ વાંચે છે...'));
@@ -2183,7 +2259,9 @@ async function scanBill() {
         mode = 'cloud_ocrspace';
       } catch (err) { failed.push('Cloud OCR'); console.warn(err); }
     }
+    if (stopped()) return;
     if (!mode) { for (const p of targets) p.ocr = await readOffline(p); mode = 'offline'; }
+    if (stopped()) return;
     if (mode !== 'cloud_gemini') {
       $('ocrText').value = targets.map(p => `--- [${p.label}] ---\n${p.ocr}`).join('\n\n');
       setType(guessType($('ocrText').value));
@@ -2198,9 +2276,8 @@ async function scanBill() {
       ? `<span class="badge-warn">⚠ ${L(`${not} did not work. Read by ${name}: compare every detail with the bill carefully.`, `${not} ચાલ્યું નહીં, ${name} વંચાયું. દરેક વિગત બિલ સાથે ધ્યાનથી સરખાવો.`)}</span>`
       : `<span class="badge-ok">✓ ${L(`Read by ${name}. Compare with the bill on the left.`, `${name} વંચાઈ ગયું. ડાબી બાજુના બિલ સાથે સરખાવો.`)}</span>`;
   } catch (err) {
+    if (stopped()) return;
     $('status').innerHTML = `<span class="badge-warn">⚠ ${L(`The bill could not be read: ${escHtml(err.message)}. Type the details.`, `બિલ વંચાયું નહીં: ${escHtml(err.message)}. વિગત હાથે લખો.`)}</span>`;
-  } finally {
-    $('scanBtn').disabled = false;
   }
 }
 $('scanBtn').onclick = scanBill;
@@ -2260,7 +2337,7 @@ async function geminiInBatch(targets, key, findIt) {
 }
 async function runBatch() {
   const key = $('geminiApiKey').value.trim();
-  if (batchRunning) return;
+  if (batchRunning || scanBusy()) return;
   if (!key) { switchView('settings'); return alert(L('Paste the Gemini key in Settings first. The batch needs it.', 'પહેલાં સેટિંગમાં Gemini key નાખો. Batch માટે જરૂરી છે.')); }
   await flushSave();
   openToken++;
@@ -2299,6 +2376,7 @@ async function runBatch() {
           if (pages[payload.ro_page - 1] && payload.ro_page !== payload.invoice_page) setPage('RO Letter', payload.ro_page - 1);
           showViewerPage(Math.max(0, pages.findIndex(p => p.label === 'Invoice')));
         }
+        await within(40, checkRoDate(payload));
         $('ocrText').value = JSON.stringify(payload, null, 2);
         applyGeminiPayloadToForm(payload);
         extractionMode = 'cloud_gemini';
@@ -2344,8 +2422,7 @@ window.addEventListener('beforeunload', e => { if (batchRunning) e.preventDefaul
 renderEd();
 applyLang();
 loadLetterTemplate().then(() => render());
-loadBills().then(() => {
-  renderList();
+loadBills().then(fillLetterNumbers).then(() => {
   render();
   const n = docList.filter(r => r.status === 'Waiting').length;
   if (n) batchNote = L(`${n} bills are waiting. Press Start to go on.`, `${n} બિલ બાકી છે. આગળ વધવા શરૂ કરો દબાવો.`);
