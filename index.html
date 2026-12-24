@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>HD-HisabDesk v47.1</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root { --head:#1F3F77; --headd:#16305C; --soft:#E3EAF5; --gold:#F2B233; --line:#D4D4D4; --lab:#F3F3F3; --text:#1F1F1F; --muted:#616161;
+    --ok-bg:#E2F0D9; --ok-tx:#245C1A; --warn-bg:#FFF4CE; --warn-tx:#6B4E00; --err-bg:#FDE7E9; --err-tx:#A4262C; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; color:var(--text); background:#fff; }
+  body { display:grid; grid-template-rows:40px minmax(0,1fr) 24px; font:13px/1.3 'Segoe UI','Nirmala UI',Shruti,sans-serif; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+
+  .bar { border-bottom:2px solid var(--gold); display:flex; align-items:center; gap:6px; padding:0 8px; background:var(--head); color:#fff; white-space:nowrap; }
+  .bar b { font-size:14px; margin-right:6px; }
+  .bar i { width:1px; height:22px; background:rgba(255,255,255,.35); margin:0 2px; }
+  .bar .gap { flex:1; }
+  .btn { display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 10px; border:1px solid #BDBDBD; border-radius:3px;
+    background:#fff; color:var(--text); font-weight:600; cursor:pointer; white-space:nowrap; }
+  .btn:hover { background:#EDEDED; }
+  .bar .btn.plain { background:transparent; color:#fff; border-color:rgba(255,255,255,.45); }
+  .bar .btn.plain:hover { background:var(--headd); }
+  .btn.go { background:var(--gold); border-color:var(--gold); }
+  .btn.go:hover { background:#E0A01F; }
+  .btn:disabled { opacity:.55; cursor:wait; }
+  .btn.sm { height:20px; padding:0 6px; font-size:12px; }
+  .btn.danger { color:var(--err-tx); }
+  :focus-visible { outline:2px solid #2F62B5; outline-offset:-1px; }
+  .bar :focus-visible { outline-color:#fff; outline-offset:1px; }
+
+  .work { display:grid; grid-template-columns:minmax(0,44fr) minmax(0,56fr); min-height:0; }
+  .bill { display:flex; flex-direction:column; min-height:0; border-right:2px solid var(--head); }
+  .strip { display:flex; align-items:center; gap:4px; height:30px; padding:0 4px; background:var(--lab); border-bottom:1px solid var(--line); }
+  .strip label { font-weight:600; font-size:12px; margin-left:4px; white-space:nowrap; }
+  .strip select { height:22px; border:1px solid #BDBDBD; border-radius:3px; background:#fff; cursor:pointer; min-width:0; }
+  #invPage { border-color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); font-weight:700; }
+  .pages { display:flex; gap:3px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; margin-left:4px; }
+  .page { min-width:24px; height:22px; padding:0 6px; border:1px solid #BDBDBD; border-radius:3px; background:#fff; cursor:pointer; font-weight:600; flex-shrink:0; }
+  .page.cur { background:var(--head); border-color:var(--head); color:#fff; }
+  #invWrap { position:relative; flex:1; min-height:0; overflow:hidden; cursor:grab; touch-action:none; background:#E6E6E6; }
+  #invView { width:100%; height:100%; object-fit:contain; display:block; transform-origin:0 0; user-select:none; }
+  #invEmpty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--muted); font-size:15px; line-height:1.8; }
+
+  .data { display:flex; flex-direction:column; min-height:0; overflow-y:auto; }
+  .hd { display:flex; align-items:center; justify-content:space-between; height:22px; padding:0 6px; background:var(--soft); color:var(--headd); font-weight:700; font-size:12px; border-bottom:1px solid var(--line); flex-shrink:0; }
+  .sheet { display:grid; grid-template-columns:1fr 1fr; flex-shrink:0; }
+  .field-row { display:grid; grid-template-columns:104px minmax(0,1fr); height:23px; border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
+  .field-row label { background:var(--lab); padding:0 6px; line-height:22px; font-size:12px; white-space:nowrap; overflow:hidden; border-right:1px solid var(--line); }
+  .field-row input, td input { width:100%; height:100%; border:0; padding:0 6px; background:transparent; min-width:0; }
+  .field-row input { font-weight:600; }
+  .field-row.wide { grid-column:1 / -1; }
+  input.flag-warn { background:var(--err-bg); box-shadow:inset 0 0 0 1px #D13438; }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { border:1px solid var(--line); padding:2px 6px; text-align:left; font-size:12px; }
+  th { background:var(--lab); font-weight:600; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .items { flex:0 1 auto; min-height:46px; overflow-y:auto; }
+  .items th { position:sticky; top:0; z-index:1; height:21px; }
+  .items td { height:21px; padding:0; }
+  .items td:last-child { text-align:center; }
+  .items .num input, #calc input { text-align:right; font-variant-numeric:tabular-nums; }
+  .totals { display:grid; grid-template-columns:minmax(0,56fr) minmax(0,44fr); flex:1 0 auto; border-top:1px solid var(--line); }
+  #calc td { height:21px; padding:0 6px; }
+  #calc td.in { padding:0; width:28%; }
+  #calc td.in input { font-weight:600; }
+  #calc td.ck { width:58px; text-align:center; font-weight:700; }
+  #calc .ok .ck { background:var(--ok-bg); color:var(--ok-tx); }
+  #calc .bad td { background:var(--err-bg); }
+  #calc .bad .ck { color:var(--err-tx); }
+  #calc .fin td { background:var(--head); color:#fff; font-size:15px; font-weight:700; height:26px; }
+  #calc .wd td { height:auto; padding:3px 6px; }
+  .checks { position:relative; border-left:1px solid var(--line); min-height:150px; }
+  #qc { position:absolute; inset:22px 0 0; overflow-y:auto; font-size:12px; }
+  #qc div { padding:3px 6px; border-bottom:1px solid #EBEBEB; }
+  #qc .e { background:var(--err-bg); color:var(--err-tx); }
+  #qc .w { background:var(--warn-bg); color:var(--warn-tx); }
+  #qc .g { background:var(--ok-bg); color:var(--ok-tx); }
+
+  .foot { display:flex; align-items:center; gap:12px; padding:0 8px; background:var(--lab); border-top:1px solid var(--line); font-size:12px; }
+  #status { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .badge-ok { color:var(--ok-tx); font-weight:600; }
+  .badge-warn { color:var(--err-tx); font-weight:600; }
+
+  .shade { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:50; }
+  .shade.on { display:block; }
+  .panel { display:none; position:fixed; z-index:60; top:44px; bottom:28px; left:50%; transform:translateX(-50%); width:min(920px,96vw);
+    background:#fff; border:1px solid var(--head); flex-direction:column; }
+  .panel.active { display:flex; }
+  .panel.small { bottom:auto; width:min(600px,96vw); max-height:88vh; }
+  .panel > header { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--soft); }
+  .panel > header b { flex:1; color:var(--headd); font-size:14px; }
+  .panel > div { padding:10px; overflow:auto; }
+  .panel p { margin:0 0 10px; color:var(--muted); }
+  .line { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .line label { width:130px; font-weight:600; }
+  .line input, .line select, #ocrText, #regSearch { border:1px solid #BDBDBD; border-radius:3px; height:28px; padding:0 8px; flex:1; min-width:0; background:#fff; }
+  #ocrText { width:100%; height:130px; padding:6px; font:12px Consolas,'Nirmala UI',monospace; }
+  .tab-btn { height:26px; padding:0 10px; border:0; border-bottom:2px solid transparent; background:none; cursor:pointer; }
+  .tab-btn.active { border-color:var(--head); font-weight:700; }
+  .hl { background:#FFF176; }
+  .panel.full { left:0; transform:none; width:100%; top:42px; bottom:24px; border-width:0; }
+  .panel.full #regPaneActive { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; padding:8px; }
+  .tools select { flex:0 0 auto; } .tools label { width:auto; }
+  #sumTotals { display:flex; flex-wrap:wrap; gap:4px 24px; padding:6px 8px; margin-bottom:8px; background:var(--soft); border-left:3px solid var(--gold); }
+  .scroll { flex:1; min-height:0; overflow:auto; border:1px solid var(--line); }
+  table.sum { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; }
+  .sum th, .sum td { border-width:0 1px 1px 0; height:24px; max-width:230px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sum th { position:sticky; top:0; z-index:2; background:var(--head); color:#fff; }
+  .sum td { background:#fff; } .sum tbody tr { cursor:pointer; } .sum tbody tr:hover td { background:var(--soft); }
+  .sum th:nth-child(-n+4), .sum td:nth-child(-n+4) { position:sticky; z-index:1; } .sum th:nth-child(-n+4) { z-index:3; }
+  .sum tr > :nth-child(1) { left:0; width:44px; min-width:44px; max-width:44px; } .sum tr > :nth-child(2) { left:44px; width:92px; min-width:92px; max-width:92px; }
+  .sum tr > :nth-child(3) { left:136px; width:170px; min-width:170px; max-width:170px; } .sum tr > :nth-child(4) { left:306px; width:110px; min-width:110px; max-width:110px; border-right:2px solid var(--head); }
+  .link { border:0; background:none; padding:0; color:var(--head); font-weight:600; text-decoration:underline; cursor:pointer; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .st { display:inline-block; padding:1px 8px; border-radius:3px; background:#EDEDED; font-size:12px; font-weight:600; }
+  .st.Ready { background:var(--soft); color:var(--headd); } .st.Check { background:var(--warn-bg); color:var(--warn-tx); } .st.Failed { background:var(--err-bg); color:var(--err-tx); } .st.Approved { background:var(--ok-bg); color:var(--ok-tx); }
+  #batchCounts { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; } #batchNote { min-height:20px; margin-bottom:10px; font-weight:600; }
+  .type { font-weight:400; margin-left:auto; margin-right:10px; } .type select { height:19px; border:1px solid #BDBDBD; border-radius:3px; background:#fff; font-size:12px; font-weight:700; }
+  body.exp .adonly { display:none; }
+  #preview { max-width:780px; margin:0 auto; white-space:pre-wrap; line-height:1.7; font-size:13.5px; font-family:Shruti,'Nirmala UI',sans-serif; }
+  .pill { font-weight:700; } .pill.ok { color:var(--ok-tx); } .pill.warn { color:var(--err-tx); }
+  #erpToast { position:fixed; right:16px; bottom:34px; z-index:90; padding:8px 14px; background:#323130; color:#fff; border-radius:3px; opacity:0; pointer-events:none; }
+  #erpToast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>HD-HisabDesk</b>
+  <button type="button" class="btn" id="openBtn" data-idle data-gu="1. બિલ ખોલો">1. Open Bill</button>
+  <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
+  <button type="button" class="btn go" id="scanBtn" data-idle data-gu="2. બિલ વાંચો">2. Scan Bill</button>
+  <button type="button" class="btn" id="approveBtn" data-idle data-gu="3. મંજૂર અને આગળ">3. Approve & Next</button>
+  <i></i>
+  <button type="button" class="btn plain" id="wordBtn" data-idle>Word</button>
+  <button type="button" class="btn plain" id="pdfBtn" data-idle data-gu="PDF / પ્રિન્ટ">PDF / Print</button>
+  <button type="button" class="btn plain" data-open="preview" data-idle data-gu="પત્ર જુઓ">View Letter</button>
+  <span class="gap"></span>
+  <button type="button" class="btn plain" id="clearBtn" data-idle data-gu="નવું બિલ">New Bill</button>
+  <button type="button" class="btn plain" data-open="batch"><span>Batch</span> (<span id="batchCount">0</span>)</button>
+  <button type="button" class="btn plain" data-open="summary"><span data-gu="સારાંશ">Summary</span> (<span id="tabActiveCount">0</span>)</button>
+  <button type="button" class="btn plain" data-open="settings" data-gu="⚙ સેટિંગ">⚙ Settings</button>
+</div>
+
+<main class="work">
+  <section class="bill" aria-label="Original bill">
+    <div class="strip">
+      <label for="invPage" data-gu="બિલનું પાનું">Invoice page</label><select id="invPage" onchange="choosePage('Invoice', this.value)"></select>
+      <label for="roPage" data-gu="RO પત્ર">RO letter</label><select id="roPage" onchange="choosePage('RO Letter', this.value)"></select>
+      <div id="pages" class="pages"></div>
+      <button type="button" class="btn sm" id="zoomOut" aria-label="Zoom out">−</button>
+      <button type="button" class="btn sm" id="zoomIn" aria-label="Zoom in">+</button>
+      <button type="button" class="btn sm" id="zoomReset" data-gu="આખું પાનું">Fit</button>
+    </div>
+    <div id="invWrap">
+      <img id="invView" alt="Page of the original bill" draggable="false" style="display:none">
+      <div id="invEmpty"><div><span data-gu="બિલની PDF અથવા ફોટો અહીં મૂકો">Drop the bill PDF or photo here</span><br><span data-gu="અથવા &quot;1. બિલ ખોલો&quot; દબાવો">or press "1. Open Bill"</span></div></div>
+    </div>
+  </section>
+
+  <section class="data" id="data" aria-label="Bill details">
+    <div class="hd"><span data-gu="બિલ અને બેંક વિગત">Bill and bank details</span>
+      <label class="type"><span data-gu="બિલ પ્રકાર">Bill type</span> <select id="billType"><option value="Advertisement" data-gu="જાહેરાત">Advertisement</option><option value="Food" data-gu="ભોજન">Food</option><option value="Housekeeping" data-gu="હાઉસકીપિંગ">Housekeeping</option><option value="Other" data-gu="અન્ય">Other</option></select></label><button type="button" class="btn sm" data-open="more" data-gu="વધુ વિગત">More details</button></div>
+    <div class="sheet" id="mainBox"></div>
+    <div class="hd"><span data-gu="બિલની આઇટમ">Bill items</span><button type="button" class="btn sm" id="addEd" data-gu="+ લાઇન">+ Row</button></div>
+    <div class="items">
+      <table>
+        <thead><tr><th style="width:27%" data-gu="વિગત">Details</th><th style="width:9%" data-gu="સ્થાન">Position</th><th style="width:15%" data-gu="તારીખ">Date</th><th style="width:9%" data-gu="સાઇઝ">Size</th><th style="width:8%" data-gu="કોલમ">Col.</th><th style="width:9%" data-gu="નંગ / સેમી">Qty / cm</th><th style="width:9%" data-gu="દર">Rate</th><th data-gu="રકમ">Amount</th><th style="width:24px"></th></tr></thead>
+        <tbody id="editions"></tbody>
+      </table>
+    </div>
+    <div class="totals">
+      <div id="calc"></div>
+      <div class="checks"><div class="hd" data-gu="તપાસ">Checks</div><div id="qc"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><div id="status" aria-live="polite"></div><span id="backupNote" class="badge-warn"></span><span id="saveStatus"></span></footer>
+
+<div class="shade" id="shade"></div>
+
+<section class="panel" data-view="preview" role="dialog" aria-label="Letter">
+  <header><b data-gu="પત્ર">Letter</b>
+    <button type="button" class="tab-btn pv-tab active" data-pv="all" data-gu="બધા">All</button>
+    <button type="button" class="tab-btn pv-tab" data-pv="p1" data-gu="આદેશ">Order</button>
+    <button type="button" class="tab-btn pv-tab" data-pv="p2" data-gu="પ્રમાણપત્ર">Certificate</button>
+    <button type="button" class="tab-btn pv-tab" data-pv="p3" data-gu="સાદર રજુ">Submission</button>
+    <label><input type="checkbox" id="hlToggle" checked> <span data-gu="પીળો રંગ">Yellow marks</span></label>
+    <button type="button" class="btn" id="copyBtn">Copy</button>
+    <button type="button" class="btn" data-open="" data-gu="બંધ કરો">Close</button></header>
+  <div><div id="preview"></div></div>
+</section>
+
+<section class="panel" data-view="more" role="dialog" aria-label="More details">
+  <header><b data-gu="વધુ વિગત">More details</b><button type="button" class="btn" data-open="" data-gu="બંધ કરો">Close</button></header>
+  <div>
+    <p data-gu="પત્ર ક્રમાંક એક વાર લખો, પછી દરેક બિલમાં આપોઆપ આવશે.">Enter the letter numbers once. They are filled in for every next bill.</p>
+    <div class="sheet" id="moreBox" style="border-top:1px solid var(--line);border-left:1px solid var(--line);margin-bottom:12px"></div>
+    <div class="line"><label data-gu="એડવાન્સ રસીદ">Advance receipt</label><input id="advBillNo" placeholder="Bill no." data-gu-ph="બિલ નંબર"><input id="advAmt" placeholder="Amount ₹" data-gu-ph="રકમ ₹"><button type="button" class="btn" id="advVerifyBtn" data-gu="ચકાસો">Check</button></div>
+    <div id="advStatus" style="margin-bottom:12px"></div>
+    <label for="ocrText"><b data-gu="બિલમાંથી વંચાયેલું લખાણ">Text read from the bill</b></label>
+    <textarea id="ocrText"></textarea>
+  </div>
+</section>
+
+<section class="panel small" data-view="settings" role="dialog" aria-label="Settings">
+  <header><b data-gu="સેટિંગ">Settings</b><button type="button" class="btn" data-open="" data-gu="બંધ કરો">Close</button></header>
+  <div>
+    <div class="line"><label for="uiLang">Language / ભાષા</label><select id="uiLang"><option value="en">English</option><option value="gu">ગુજરાતી</option></select></div>
+    <div class="line"><label for="geminiApiKey">Gemini key</label><input type="password" id="geminiApiKey" autocomplete="off" placeholder="Paste the key here" data-gu-ph="Key અહીં paste કરો"></div>
+    <p data-gu="એક જ વાર નાખો. Key હશે તો Gemini વપરાશે. ખાલી હશે તો Cloud OCR વપરાશે, તેમાં key જરૂરી નથી.">Paste it once. With a key the app uses Gemini. If empty it uses Cloud OCR, which needs no key.</p>
+    <div class="line"><label for="ocrSpaceKey">Cloud OCR key</label><input type="password" id="ocrSpaceKey" autocomplete="off" placeholder="Not required" data-gu-ph="જરૂરી નથી"></div>
+    <p data-gu="Cloud OCR વારંવાર અટકે તો જ ocr.space ની મફત key નાખો.">Only if Cloud OCR keeps stopping: add a free key from ocr.space.</p>
+    <div class="line"><label for="ocrLang" data-gu="કમ્પ્યુટર પર વાંચવાની ભાષા">Offline scan language</label><select id="ocrLang"><option value="guj+eng" selected>Gujarati + English</option><option value="eng">English</option><option value="guj">Gujarati</option></select></div>
+    <button type="button" class="btn go" id="saveSettings" data-gu="સેવ કરો">Save</button>
+  </div>
+</section>
+
+<section class="panel full" data-view="summary" role="dialog" aria-label="Summary">
+  <header><b data-gu="સારાંશ">Summary</b>
+    <button type="button" class="tab-btn reg-tab active" data-tab="active" data-gu="યાદી">List</button>
+    <button type="button" class="tab-btn reg-tab" data-tab="recycle"><span data-gu="કાઢી નાખેલા">Deleted</span> (<span id="recycleCount">0</span>)</button>
+    <button type="button" class="btn" data-open="" data-gu="બંધ કરો">Close</button></header>
+  <div id="regPaneActive">
+    <div class="line tools"><input type="text" id="sumSearch" aria-label="Search" placeholder="Search anything" data-gu-ph="કંઈ પણ શોધો">
+      <select id="sumMonth" aria-label="Month"></select>
+      <select id="sumType" aria-label="Bill type"><option value="" data-gu="બધા પ્રકાર">All types</option><option value="Advertisement" data-gu="જાહેરાત">Advertisement</option><option value="Food" data-gu="ભોજન">Food</option><option value="Housekeeping" data-gu="હાઉસકીપિંગ">Housekeeping</option><option value="Other" data-gu="અન્ય">Other</option></select>
+      <select id="sumStatus" aria-label="Status"><option value="" data-gu="બધી સ્થિતિ">All status</option><option value="Waiting" data-gu="બાકી">Waiting</option><option value="Ready" data-gu="તૈયાર">Ready</option><option value="Check" data-gu="તપાસો">Check</option><option value="Failed" data-gu="નિષ્ફળ">Failed</option><option value="Approved" data-gu="મંજૂર">Approved</option></select>
+      <button type="button" class="btn go" id="excelAllBtn">Excel</button>
+      <button type="button" class="btn" id="backupBtn">Backup</button>
+      <label class="btn">Restore<input type="file" id="restoreFile" accept=".json" hidden></label></div>
+    <div id="sumTotals"></div>
+    <div class="scroll"><table class="sum"><thead id="sumHead"></thead><tbody id="sumBody"></tbody></table></div>
+  </div>
+  <div id="regPaneRecycle" style="display:none">
+    <div class="line"><span style="flex:1"></span><button type="button" class="btn danger" id="emptyRecycleBtn" data-gu="બધા કાયમ માટે કાઢો">Delete all forever</button></div>
+    <table><thead><tr><th data-gu="ક્રમ">No.</th><th data-gu="કાઢ્યાની તારીખ">Deleted on</th><th data-gu="વિક્રેતા">Vendor</th><th data-gu="બિલ નંબર">Bill no.</th><th class="num" data-gu="રકમ ₹">Amount ₹</th><th></th></tr></thead><tbody id="recycleBody"></tbody></table>
+  </div>
+</section>
+
+<section class="panel small" data-view="batch" role="dialog" aria-label="Batch">
+  <header><b>Batch</b><button type="button" class="btn" data-open="" data-gu="બંધ કરો">Close</button></header>
+  <div>
+    <p data-gu="બધી બિલ ફાઇલ એક સાથે ઉમેરો અને શરૂ કરો. બિલ એક પછી એક વંચાશે અને સેવ થશે. એક ફાઇલમાં એક જ બિલ હોવું જોઈએ.">Add all bill files together and press Start. Bills are read one by one and saved. Each file must contain one bill.</p>
+    <div class="line"><button type="button" class="btn" id="batchAdd" data-gu="1. બિલ ઉમેરો">1. Add bills</button><input type="file" id="batchFiles" accept="application/pdf,image/*" multiple hidden>
+      <button type="button" class="btn go" id="batchStart" data-gu="2. શરૂ કરો">2. Start</button>
+      <button type="button" class="btn" id="batchPause" data-gu="અટકાવો">Pause</button>
+      <button type="button" class="btn" id="batchCheck" data-gu="3. તપાસ શરૂ કરો">3. Start checking</button>
+      <button type="button" class="btn" id="batchRetry" data-gu="નિષ્ફળ ફરી વાંચો">Retry failed</button></div>
+    <div id="batchCounts"></div>
+    <div id="batchNote" aria-live="polite"></div>
+    <div class="line"><label for="batchGap" data-gu="બે બિલ વચ્ચે સેકન્ડ">Seconds between bills</label><input type="number" id="batchGap" min="0" max="600" value="15"></div>
+    <p data-gu="કમ્પ્યુટર ચાલુ રાખો અને આ પાનું ખુલ્લું રાખો. બંધ થાય તો ફરી ખોલીને શરૂ કરો, બાકીનાં બિલથી આગળ ચાલશે.">Keep the computer on and this page open. If it closes, open it again and press Start: it goes on with the waiting bills.</p>
+  </div>
+</section>
+
+<div id="erpToast" role="status"></div>
+
+<script>
+window.addEventListener('error', function(ev) {
+  var box = document.getElementById('status');
+  if (box) box.innerHTML = '<div class="badge-warn"><b>JS Error:</b> ' + (ev.message || 'Unknown error') + ' (line ' + (ev.lineno || '?') + ')</div>';
+});
+</script>
+<script>
+// ================= CONFIG & STATE =================
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// Screen language: English unless Gujarati is chosen in Settings. The letter itself is always Gujarati.
+let uiLang = localStorage.getItem('uiLang') === 'gu' ? 'gu' : 'en';
+const L = (en, gu) => uiLang === 'gu' ? gu : en;
+const GU_LABELS = {"bank":"બેંક","party":"ખાતેદારનું નામ","account":"ખાતા નંબર","ifsc":"IFSC કોડ","branch":"શાખા","customer":"કચેરી","caption":"વિષય","adsType":"જાહેરાત પ્રકાર","through":"મારફત","vendorGu":"સમાચારપત્ર","vendor":"કંપનીનું નામ","gstin":"વિક્રેતા GSTIN","pan":"વિક્રેતા PAN","partyGst":"કચેરી GSTIN","billNo":"બિલ નંબર","billDate":"બિલ તારીખ","roNo":"RO નંબર","roDate":"RO તારીખ","adDate":"જાહેરાત તારીખ","size":"સાઇઝ","days":"દિવસ","colourPct":"વધારાનો %","discountPct":"ડિસ્કાઉન્ટ %","gstPct":"કુલ GST %","deptRef":"વિભાગનો પત્ર","committeeRef":"સમિતિની બેઠક","officeRef":"કચેરીનો પત્ર","budget":"બજેટ હેડ","fy":"નાણાકીય વર્ષ"};
+const labelOf = k => L(FIELDS.find(f => f[0] === k)[1], GU_LABELS[k]);
+
+const FIELDS = [
+  ['bank','Bank',''],
+  ['party','Account holder',''],
+  ['account','Account no.',''],
+  ['ifsc','IFSC code',''],
+  ['branch','Branch',''],
+  ['customer','Office','Director of Social Defence, Gandhinagar'],
+  ['caption','Subject',''],
+  ['adsType','Ad type',''],
+  ['through','Through',''],
+
+  ['vendorGu','Newspaper',''],
+  ['vendor','Company name',''],
+  ['gstin','Vendor GSTIN',''],
+  ['pan','Vendor PAN',''],
+  ['partyGst','Office GSTIN','24AHMD02426E1D5'],
+  ['billNo','Bill no.',''],
+  ['billDate','Bill date',''],
+  ['roNo','RO no.',''],
+  ['roDate','RO date',''],
+
+  ['adDate','Ad date',''],
+  ['size','Size','ક્વાર્ટર સાઇઝ'],
+  ['days','Days','1'],
+  ['colourPct','Extra %','0'],
+  ['discountPct','Discount %','0'],
+  ['gstPct','Total GST %','5'],
+  ['sgstPct','SGST %','2.5'],
+  ['cgstPct','CGST %','2.5'],
+  ['igstPct','IGST %','0'],
+  ['deptRef','Department ref.',''],
+  ['committeeRef','Committee meeting',''],
+  ['officeRef','Office ref.',''],
+  ['budget','Budget head','2235:02:001:01:00'],
+  ['fy','Financial year','2026-27'],
+  ['colourAmt','Extra',''],
+  ['discountAmt','Discount Amt',''],
+  ['netAmount','NetAmount',''],
+  ['sgstAmt','SGST Amt',''],
+  ['cgstAmt','CGST Amt',''],
+  ['igstAmt','IGST Amt',''],
+  ['extraCharge','Extra Charge',''],
+  ['grossTotal','Gross Total',''],
+  ['invoiceTotal','Printed Total','']
+];
+
+// Fields on the main sheet, in reading order; the rest are under "More details"
+const MAIN_FIELDS = ['vendorGu','vendor','billNo','billDate','roNo','roDate','adDate','gstin','bank','branch','account','ifsc','party'];
+const AMOUNT_FIELDS = ['colourAmt','discountAmt','netAmount','sgstAmt','cgstAmt','igstAmt','extraCharge','grossTotal','invoiceTotal'];
+// Asked only for advertisement bills; food, housekeeping and other bills do not have them
+const AD_FIELDS = ['vendorGu','roNo','roDate','adDate','deptRef','committeeRef','officeRef'];
+const LETTER_REFS = ['deptRef','committeeRef','officeRef'];
+const savedRefs = JSON.parse(localStorage.getItem('letterRefs') || '{}');
+FIELDS.forEach(f => { if (LETTER_REFS.includes(f[0]) && savedRefs[f[0]]) f[2] = savedRefs[f[0]]; });
+const DEFAULTS = Object.fromEntries(FIELDS.map(f => [f[0], f[2]]));
+
+const BANK_NAME = {
+  SBIN:'State Bank of India', HDFC:'HDFC Bank', ICIC:'ICICI Bank', UTIB:'Axis Bank',
+  KKBK:'Kotak Mahindra Bank', PUNB:'Punjab National Bank', BARB:'Bank of Baroda',
+  CNRB:'Canara Bank', UBIN:'Union Bank of India', BKID:'Bank of India',
+  IDIB:'Indian Bank', IOBA:'Indian Overseas Bank', CBIN:'Central Bank of India',
+  UCBA:'UCO Bank', MAHB:'Bank of Maharashtra', YESB:'Yes Bank', INDB:'IndusInd Bank',
+  FDRL:'Federal Bank', BDBL:'Bandhan Bank', RATN:'RBL Bank', IDFB:'IDFC FIRST Bank'
+};
+
+const BANK_LEN = {
+  SBIN:[11,17], HDFC:[14], ICIC:[12], UTIB:[15], KKBK:[10,14], PUNB:[14,15,16],
+  BARB:[14], CNRB:[13,14], UBIN:[11,12,13,14,15], BKID:[15], IDIB:[9,10,11,12,15],
+  IOBA:[15], CBIN:[10], UCBA:[14], MAHB:[11], YESB:[15], INDB:[12], FDRL:[14]
+};
+
+const PUB_LIST = [
+  [/AAJKAA?L|AAJ\s*KAL|આજકાલ/i, 'આજકાલ', 'Aajkaal'],
+  [/AVADH\s*TIMES|અવધ/i, 'અવધ ટાઇમ્સ', 'Avadh Times'],
+  [/AHMEDABAD\s*MIRROR|AHMIRR|અમદાવાદ\s*મિરર/i, 'અમદાવાદ મિરર', 'Ahmedabad Mirror'],
+  [/GUJARAT\s*SAMACHAR|ગુજરાત\s*સમાચાર/i, 'ગુજરાત સમાચાર', 'Gujarat Samachar'],
+  [/DIVYA\s*BHASKAR|દિવ્ય\s*ભાસ્કર/i, 'દિવ્ય ભાસ્કર', 'Divya Bhaskar'],
+  [/SANDESH|સંદેશ/i, 'સંદેશ', 'Sandesh'],
+  [/PHULCHHAB|ફૂલછાબ/i, 'ફૂલછાબ', 'Phulchhab'],
+  [/KUTCH\s*MITRA|કચ્છમિત્ર/i, 'કચ્છમિત્ર', 'Kutch Mitra'],
+  [/AAGMAN\s*DAINIK/i, 'આગમન દૈનિક', 'Aagman Dainik'],
+  [/AANDHI\s*AUR\s*TUFAN/i, 'આંધી ઓર તુફાન', 'Aandhi Aur Tufan']
+];
+
+const GUJ_DIGITS = {'૦':'0','૧':'1','૨':'2','૩':'3','૪':'4','૫':'5','૬':'6','૭':'7','૮':'8','૯':'9'};
+const GUJ_WORDS = ['','એક','બે','ત્રણ','ચાર','પાંચ','છ','સાત','આઠ','નવ','દસ','અગિયાર','બાર','તેર','ચૌદ','પંદર','સોળ','સત્તર','અઢાર','ઓગણીસ','વીસ','એકવીસ','બાવીસ','ત્રેવીસ','ચોવીસ','પચ્ચીસ','છવીસ','સત્તાવીસ','અઠ્ઠાવીસ','ઓગણત્રીસ','ત્રીસ','એકત્રીસ','બત્રીસ','તેત્રીસ','ચોત્રીસ','પાંત્રીસ','છત્રીસ','સાડત્રીસ','અડત્રીસ','ઓગણચાલીસ','ચાલીસ','એકતાલીસ','બેતાલીસ','ત્રેતાલીસ','ચુમ્માલીસ','પિસ્તાલીસ','છેતાલીસ','સુડતાલીસ','અડતાલીસ','ઓગણપચાસ','પચાસ','એકાવન','બાવન','ત્રેપન','ચોપન','પંચાવન','છપ્પન','સત્તાવન','અઠ્ઠાવન','ઓગણસાઠ','સાઠ','એકસઠ','બાસઠ','ત્રેસઠ','ચોસઠ','પાંસઠ','છાસઠ','સડસઠ','અડસઠ','ઓગણસિત્તેર','સિત્તેર','એકોતેર','બોતેર','ત્રોતેર','ચોતેર','પંચોતેર','છોતેર','સિત્યોતેર','ઇઠ્યોતેર','ઓગણાએંસી','એંસી','એક્યાસી','બ્યાસી','ત્ર્યાસી','ચોર્યાસી','પંચાસી','છ્યાસી','સિત્યાસી','ઇઠ્યાસી','નેવ્યાસી','નેવું','એકાણું','બાણું','ત્રાણું','ચોરાણું','પંચાણું','છાણું','સત્તાણું','અઠ્ઠાણું','નવ્વાણું'];
+
+let importedName = 'Payment_Draft';
+let pages = [];
+let editions = [['','LP','','25','4',100,0,0]];
+let curId = null, curFile = null;
+let batchRunning = false, batchStop = false, batchNote = '', lastCall = 0;
+let docList = [];
+let recycleBin = [];
+let draftTimer = null;
+
+const $ = id => document.getElementById(id);
+const val = k => ($('f_' + k) ? $('f_' + k).value.trim() : '');
+const setVal = (k, v) => { if ($('f_' + k) && v !== undefined && v !== null && String(v).trim() !== '') $('f_' + k).value = String(v).trim(); };
+const num = k => parseFloat(String(val(k)).replace(/,/g, '')) || 0;
+const escHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const asciiDigits = s => String(s || '').replace(/[૦-૯]/g, d => GUJ_DIGITS[d] || d);
+const guj = s => String(s ?? '').replace(/\d/g, d => '૦૧૨૩૪૫૬૭૮૯'[d]);
+const money = n => guj(Math.round(n || 0).toLocaleString('en-IN'));
+const moneyP = n => Number.isInteger(+(+n || 0).toFixed(2)) ? money(n) : guj(inr(n));
+const inr = n => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const acctFmt = a => String(a || '').replace(/\s/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
+
+function words(n) {
+  n = Math.round(n || 0);
+  const p = [];
+  const cr = Math.floor(n / 1e7); n %= 1e7;
+  const lk = Math.floor(n / 1e5); n %= 1e5;
+  const th = Math.floor(n / 1e3); n %= 1e3;
+  const h = Math.floor(n / 100); n %= 100;
+  if (cr) p.push((cr > 99 ? words(cr) : GUJ_WORDS[cr]) + ' કરોડ');
+  if (lk) p.push(GUJ_WORDS[lk] + ' લાખ');
+  if (th) p.push(GUJ_WORDS[th] + ' હજાર');
+  if (h) p.push(GUJ_WORDS[h] + 'સો');
+  if (n) p.push(GUJ_WORDS[n]);
+  return p.join(' ') || 'શૂન્ય';
+}
+
+function normDate(v) {
+  v = asciiDigits(String(v || '').trim()).replace(/^[9](\d)[\/\-]/, '2$1/').replace(/^[O0](\d)[\/\-]/, '0$1/').replace(/[I|l]/g, '1');
+  let m;
+  if ((m = v.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/))) {
+    return m[3].padStart(2,'0') + '/' + m[2].padStart(2,'0') + '/' + m[1];
+  }
+  if ((m = v.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/))) {
+    const yr = m[3].length === 2 ? '20' + m[3] : m[3];
+    return m[1].padStart(2,'0') + '/' + m[2].padStart(2,'0') + '/' + yr;
+  }
+  if ((m = v.match(/^(\d{1,2})[\-\s/](JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[\-\s/](\d{2,4})$/i))) {
+    const mon = {JAN:'01',FEB:'02',MAR:'03',APR:'04',MAY:'05',JUN:'06',JUL:'07',AUG:'08',SEP:'09',OCT:'10',NOV:'11',DEC:'12'}[m[2].toUpperCase()];
+    const yr = m[3].length === 2 ? '20' + m[3] : m[3];
+    return m[1].padStart(2,'0') + '/' + mon + '/' + yr;
+  }
+  return v;
+}
+
+const GST_CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function gstCheck(g) {
+  let f = 1, t = 0;
+  for (let i = 0; i < 14; i++) {
+    const c = GST_CH.indexOf(g[i]);
+    if (c < 0) return '?';
+    const a = f * c;
+    f = f === 1 ? 2 : 1;
+    t += Math.floor(a / 36) + (a % 36);
+  }
+  return GST_CH[(36 - (t % 36)) % 36];
+}
+function cleanGSTIN(v) {
+  let g = String(v || '').replace(/[\s\-\/]/g, '').toUpperCase();
+  if (g.length !== 15) return g;
+  const a = g.split('');
+  const dig = c => ({O:'0',Q:'0',I:'1',L:'1',Z:'2',S:'5',B:'8'}[c] || c);
+  const alp = c => ({'0':'O','1':'I','2':'Z','5':'S','8':'B'}[c] || c);
+  [0,1,7,8,9,10].forEach(i => a[i] = dig(a[i]));
+  [2,3,4,5,6,11].forEach(i => a[i] = alp(a[i]));
+  return a.join('');
+}
+const isOwnOffice = s => /SOCIAL\s*DEFEN[CS]E|SAMAJ\s*SUR|સમાજ\s*સુરક્ષા/i.test(s || '');
+const isOwnGSTIN = g => cleanGSTIN(g) === cleanGSTIN(val('partyGst'));
+function cleanIFSC(v) {
+  let s = String(v || '').replace(/\s/g, '').toUpperCase();
+  if (s.length === 11) {
+    const a = s.split('');
+    for (let i = 0; i < 4; i++) if (a[i] === '0') a[i] = 'O';
+    if (a[4] === 'O') a[4] = '0';
+    s = a.join('');
+  }
+  return s;
+}
+function cleanAccount(v) {
+  return String(v || '').replace(/[\s\-\/]/g, '').toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1');
+}
+
+// ================= BUILD FORM =================
+function fieldHtml(k) {
+  const f = FIELDS.find(x => x[0] === k);
+  return `<div class="field-row${AD_FIELDS.includes(k) ? ' adonly' : ''}${k === 'party' ? ' wide' : ''}"><label for="f_${f[0]}" data-gu="${GU_LABELS[k] || f[1]}">${escHtml(f[1])}</label><input id="f_${f[0]}" value="${escHtml(f[2])}"></div>`;
+}
+$('mainBox').innerHTML = MAIN_FIELDS.map(fieldHtml).join('');
+$('moreBox').innerHTML = FIELDS.map(f => f[0]).filter(k => !MAIN_FIELDS.includes(k) && !AMOUNT_FIELDS.includes(k)).map(fieldHtml).join('');
+
+const isAd = () => $('billType').value === 'Advertisement';
+function setType(t) {
+  $('billType').value = ['Advertisement', 'Food', 'Housekeeping'].includes(t) ? t : 'Other';
+  document.body.classList.toggle('exp', !isAd());
+}
+$('billType').addEventListener('change', () => { setType($('billType').value); render(); queueSave(); });
+const requiredFields = () => isAd() ? ['vendorGu','vendor','billNo','billDate','bank','party','account','ifsc','adDate','roNo','roDate',...LETTER_REFS] : ['vendor','billNo','billDate'];
+// Same vendor, but not the same account or IFSC
+const differentBank = (a, b) => a.id !== b.id && a.gstin && a.gstin === b.gstin && ((a.account && b.account && a.account !== b.account) || (a.ifsc && b.ifsc && a.ifsc !== b.ifsc));
+
+let syncingTax = false;
+function syncTaxPair(sourceKey, targetKey) {
+  if (syncingTax || num('igstPct') > 0) return;
+  const srcEl = $('f_' + sourceKey);
+  const dstEl = $('f_' + targetKey);
+  if (!srcEl || !dstEl) return;
+  syncingTax = true;
+  dstEl.value = srcEl.value;
+  syncingTax = false;
+}
+function syncGstTotalPct() {
+  if (syncingTax) return;
+  const gstEl = $('f_gstPct');
+  if (!gstEl) return;
+  syncingTax = true;
+  if (num('igstPct') > 0) {
+    gstEl.value = String(num('igstPct'));
+  } else {
+    gstEl.value = String(+(num('sgstPct') + num('cgstPct')).toFixed(2));
+  }
+  syncingTax = false;
+}
+FIELDS.forEach(f => {
+  const el = $('f_' + f[0]);
+  if (el) el.addEventListener('input', () => {
+    if (f[0] === 'sgstAmt') syncTaxPair('sgstAmt', 'cgstAmt');
+    else if (f[0] === 'cgstAmt') syncTaxPair('cgstAmt', 'sgstAmt');
+    else if (f[0] === 'sgstPct') { syncTaxPair('sgstPct', 'cgstPct'); syncGstTotalPct(); }
+    else if (f[0] === 'cgstPct') { syncTaxPair('cgstPct', 'sgstPct'); syncGstTotalPct(); }
+    else if (f[0] === 'igstPct' && num('igstPct') > 0) syncGstTotalPct();
+    if (LETTER_REFS.includes(f[0])) {
+      DEFAULTS[f[0]] = savedRefs[f[0]] = el.value.trim();
+      localStorage.setItem('letterRefs', JSON.stringify(savedRefs));
+    }
+    render();
+    queueSave();
+  });
+});
+['billDate','roDate','adDate'].forEach(k => {
+  const el = $('f_' + k);
+  if (el) {
+    el.placeholder = 'DD/MM/YYYY';
+    el.addEventListener('change', e => { e.target.value = normDate(e.target.value); render(); });
+  }
+});
+if ($('f_account')) $('f_account').addEventListener('change', e => { e.target.value = cleanAccount(e.target.value); render(); });
+if ($('f_ifsc')) $('f_ifsc').addEventListener('change', e => { e.target.value = cleanIFSC(e.target.value); render(); });
+if ($('hlToggle')) $('hlToggle').onchange = render;
+
+// ================= CALCULATIONS =================
+function calc() {
+  const sub = editions.reduce((a, e) => a + (parseFloat(e[7]) || 0), 0);
+  const col = val('colourAmt') !== '' ? num('colourAmt') : 0;
+  const dis = val('discountAmt') !== '' ? num('discountAmt') : 0;
+  const printedNet = val('netAmount') !== '' ? num('netAmount') : 0;
+  const printedSgst = val('sgstAmt') !== '' ? num('sgstAmt') : 0;
+  const printedCgst = val('cgstAmt') !== '' ? num('cgstAmt') : 0;
+  const printedIgst = val('igstAmt') !== '' ? num('igstAmt') : 0;
+  const printedGst = +(printedSgst + printedCgst + printedIgst).toFixed(2);
+  const extraCharge = val('extraCharge') !== '' ? num('extraCharge') : 0;
+  const grossTotal = val('grossTotal') !== '' ? num('grossTotal') : 0;
+  const printedTot = val('invoiceTotal') !== '' ? num('invoiceTotal') : 0;
+
+  // Priority matching for final amount: Printed TOTAL (when >= 100) -> Gross Total (when >= 100) -> Sub+SGST+CGST -> NetAmount
+  const subSumCalc = editions.reduce((a, e) => a + (parseFloat(e[7]) || 0), 0);
+  const partsSumCalc = (subSumCalc > 0 && printedGst > 0) ? +(subSumCalc + printedGst).toFixed(2) : 0;
+  let matchedFinal = 0, matchedSource = '';
+  if (printedTot >= 100) {
+    matchedFinal = printedTot;
+    matchedSource = 'TOTAL';
+  } else if (grossTotal >= 100) {
+    matchedFinal = grossTotal;
+    matchedSource = 'Gross Total';
+  } else if (partsSumCalc >= 100) {
+    matchedFinal = partsSumCalc;
+    matchedSource = 'Sub+GST';
+  } else if (printedNet >= 100) {
+    matchedFinal = printedNet;
+    matchedSource = 'NetAmount';
+  } else if (printedTot > 0) {
+    matchedFinal = printedTot;
+    matchedSource = 'TOTAL';
+  } else if (grossTotal > 0) {
+    matchedFinal = grossTotal;
+    matchedSource = 'Gross Total';
+  }
+
+  if (matchedFinal > 0) {
+    const gst = printedGst;
+    const tax = printedNet > 0 ? printedNet : (sub > 0 && Math.abs(sub + gst - matchedFinal) <= 1 ? sub : +(matchedFinal - gst).toFixed(2));
+    return {
+      sub, col, dis, tax, gst,
+      sgst: printedSgst, cgst: printedCgst, igst: printedIgst,
+      extraCharge, grossTotal,
+      tot: matchedFinal, matchedSource,
+      useOverride: true, fromPrinted: true
+    };
+  }
+
+  // Fallback only when no printed final amount is entered
+  const tax = sub + (sub * num('colourPct') / 100) - ((sub + (sub * num('colourPct') / 100)) * num('discountPct') / 100);
+  const sgst = tax * num('sgstPct') / 100;
+  const cgst = tax * num('cgstPct') / 100;
+  const igst = tax * num('igstPct') / 100;
+  const gst = sgst + cgst + igst;
+  const tot = tax + gst;
+  return {
+    sub, col, dis, tax, gst, sgst, cgst, igst,
+    extraCharge, grossTotal: tot, tot, matchedSource: 'Calculated',
+    useOverride: false, fromPrinted: false
+  };
+}
+
+function renderEd() {
+  $('editions').innerHTML = editions.map((e, i) => `
+    <tr>
+      ${e.map((v, j) => `<td${j > 4 ? ' class="num"' : ''}><input value="${escHtml(v)}" onchange="updateEd(${i},${j},this.value)"></td>`).join('')}
+      <td><button type="button" class="btn sm alt" onclick="editions.splice(${i},1);renderEd();render();queueSave()">×</button></td>
+    </tr>
+  `).join('');
+}
+function updateEd(i, j, v) {
+  editions[i][j] = v;
+  if (j === 5 || j === 6) {
+    const q = parseFloat(editions[i][5]) || 0;
+    const r = parseFloat(editions[i][6]) || 0;
+    editions[i][7] = (q * r).toFixed(2);
+    renderEd();
+  }
+  // Advance Bill / Receipt cross-check (from Receipt pages or full OCR text)
+  const recPages = pages.filter(p => p.label === 'Receipt').map(p => p.ocr || p.text || '');
+  const fallbackText = ($('ocrText') ? $('ocrText').value : '');
+  const recSrc = (recPages.length ? recPages.join('\n') : fallbackText);
+  const recUp = asciiDigits(recSrc).toUpperCase();
+  const advBillM = recUp.match(/(?:BILL\s*NO\.?|INVOICE\s*NO\.?)\s*[:\-]?\s*([A-Z0-9\/\-]+)/);
+  const advAmtM = recUp.match(/(?:RS\.?|INR|AMOUNT)\s*[:\-]?\s*([\d,]+(?:\.\d{2})?)/);
+  if (advBillM && $('advBillNo') && !$('advBillNo').value) $('advBillNo').value = advBillM[1];
+  if (advAmtM && $('advAmt') && !$('advAmt').value) $('advAmt').value = advAmtM[1].replace(/,/g, '');
+  runAdvanceVerify();
+
+  render();
+  queueSave();
+}
+
+function runAdvanceVerify() {
+  const el = $('advStatus');
+  if (!el) return;
+  const advNo = ($('advBillNo') ? $('advBillNo').value.trim() : '').toUpperCase();
+  const advVal = parseFloat(($('advAmt') ? $('advAmt').value.replace(/,/g, '') : '') || '0') || 0;
+  const invNo = val('billNo').toUpperCase();
+  const invTot = Math.round(calc().tot || 0);
+  if (!advNo && !advVal) {
+    el.innerHTML = `<span style="color:var(--muted)">${L('Fill in only if an advance was paid.', 'એડવાન્સ આપ્યું હોય તો જ લખો.')}</span>`;
+    return;
+  }
+  const noMatch = !advNo || !invNo || advNo === invNo;
+  const amtMatch = advVal > 0 && invTot > 0 && Math.abs(Math.round(advVal) - invTot) <= 1;
+  if (amtMatch && noMatch) {
+    el.innerHTML = `<span class="pill ok">${L('✓ Receipt and bill amounts match:', '✓ રસીદ અને બિલની રકમ સરખી છે:')} ₹ ${invTot.toLocaleString('en-IN')}</span>`;
+  } else if (advVal > 0 && invTot > 0) {
+    const diff = Math.round(advVal) - invTot;
+    el.innerHTML = `<span class="pill warn">${L('⚠ Does not match', '⚠ મળતું નથી')}</span> ${L('Receipt', 'રસીદ')} ₹ ${Math.round(advVal).toLocaleString('en-IN')}, ${L('Bill', 'બિલ')} ₹ ${invTot.toLocaleString('en-IN')} (${diff > 0 ? '+' : ''}${diff})${!noMatch ? ` · ${L('Bill no.', 'બિલ નંબર')} ${escHtml(advNo)} ≠ ${escHtml(invNo)}` : ''}.`;
+  } else {
+    el.innerHTML = `${L('Receipt', 'રસીદ')} ${escHtml(advNo || '-')} · ₹ ${advVal ? advVal.toLocaleString('en-IN') : '—'}`;
+  }
+}
+if ($('advVerifyBtn')) $('advVerifyBtn').onclick = runAdvanceVerify;
+if ($('advAmt')) $('advAmt').addEventListener('input', runAdvanceVerify);
+if ($('advBillNo')) $('advBillNo').addEventListener('input', runAdvanceVerify);
+$('addEd').onclick = () => { editions.push(['','LP',val('adDate') || val('billDate'),'25','4',100,0,0]); renderEd(); render(); };
+
+// ================= DOCUMENT TEXT =================
+// The office Word format with {{PLACEHOLDERS}}. Preview, PDF, copied text and Word all come from it.
+const LETTER_TEMPLATE = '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';
+let letterZip = null, letterXml = '';
+async function loadLetterTemplate() {
+  letterZip = await JSZip.loadAsync(LETTER_TEMPLATE, { base64: true });
+  letterXml = await letterZip.file('word/document.xml').async('string');
+}
+// Bills print the RO number in English letters; the office letter uses the Gujarati form
+function roGujarati(s) {
+  const m = s.replace(/\s/g, '').match(/^(?:INFO|MAHITI)\/VPN\/G\/(\d{4})-?(\d{2})\/ANYA?-?(\d+)$/i);
+  return m ? `માહિતી/વપન/ગ/${guj(m[1])}-${guj(m[2])}/અન્ય-${guj(m[3])}` : s;
+}
+function filledLetterXml() {
+  const c = calc();
+  const dept = val('deptRef').match(/^(\S+ \S+) (.+)$/) || [, val('deptRef'), ''];
+  const v = {
+    VENDOR: val('vendorGu') || val('vendor'), BILL: `${val('billNo')}/DT.${val('billDate')}`,
+    DEPT1: dept[1], DEPT2: dept[2], COMMITTEE: val('committeeRef'), OFFICE: val('officeRef'),
+    RO: `${roGujarati(val('roNo'))}/તા.${guj(val('roDate'))}`, ADDATE: guj(val('adDate')),
+    SIZE: val('size'), DAYS: guj(val('days')), GSTPCT: guj(val('gstPct')),
+    NET: moneyP(c.tax), GST: moneyP(c.gst), TOTAL: money(c.tot), WORDS: words(c.tot),
+    FY: guj(val('fy')), BUDGET: guj(val('budget')),
+    BANK: val('bank'), PARTY: val('party'), ACCOUNT: val('account'), IFSC: val('ifsc'), BRANCH: val('branch')
+  };
+  const xml = letterXml.replace(/\{\{(\w+)\}\}/g, (_, k) => escHtml(v[k]));
+  return $('hlToggle').checked ? xml : xml.replace(/<w:highlight [^>]*\/>/g, '');
+}
+// Returns the 3 parts [આદેશ, પ્રમાણપત્ર, સાદર રજુ] as HTML or plain text
+function letterParts(html) {
+  if (!letterXml) return ['', '', ''];
+  const kids = (n, tag) => [...n.children].filter(e => e.nodeName === tag);
+  const has = (n, tag) => n.getElementsByTagName(tag)[0];
+  let no = 0;
+  const para = p => {
+    const jc = has(p, 'w:jc'), ind = has(p, 'w:ind'), num = has(p, 'w:numId');
+    const left = ind ? Math.max(0, +ind.getAttribute('w:left') || 0) / 20 : 0;
+    const mark = num ? (num.getAttribute('w:val') === '2' ? `${++no}. ` : '- ') : '';
+    const runs = [...p.getElementsByTagName('w:r')].map(r => {
+      const t = [...r.getElementsByTagName('w:t')].map(x => x.textContent).join('');
+      if (!html) return t;
+      const s = (has(r, 'w:b') ? 'font-weight:700;' : '') + (has(r, 'w:u') ? 'text-decoration:underline;' : '');
+      return `<span${has(r, 'w:highlight') ? ' class="hl"' : ''} style="${s}">${escHtml(t)}</span>`;
+    }).join('');
+    if (!html) return mark + runs + '\n';
+    return `<p style="margin:0;text-align:${jc && jc.getAttribute('w:val') === 'center' ? 'center' : 'justify'};padding-left:${left}pt">${mark}${runs || '&nbsp;'}</p>`;
+  };
+  const table = t => {
+    const rows = kids(t, 'w:tr').map(tr => kids(tr, 'w:tc').map(tc => {
+      const span = has(tc, 'w:gridSpan');
+      const body = kids(tc, 'w:p').map(para).join('');
+      return html ? `<td colspan="${span ? span.getAttribute('w:val') : 1}" style="border:1px solid #000;padding:3px 6px;vertical-align:top">${body}</td>` : body.trim();
+    }));
+    return html
+      ? `<table style="width:100%;border-collapse:collapse;margin:8px 0">${rows.map(r => `<tr>${r.join('')}</tr>`).join('')}</table>`
+      : rows.map(r => r.join(' | ')).join('\n') + '\n';
+  };
+  const parts = [''];
+  const body = new DOMParser().parseFromString(filledLetterXml(), 'application/xml').getElementsByTagName('w:body')[0];
+  [...body.children].forEach(n => {
+    if (n.nodeName === 'w:p') { if (has(n, 'w:pageBreakBefore')) parts.push(''); parts[parts.length - 1] += para(n); }
+    else if (n.nodeName === 'w:tbl') parts[parts.length - 1] += table(n);
+  });
+  return parts;
+}
+const docText = html => letterParts(html).join('');
+
+// ================= QC & RENDER =================
+const bankMaster = () => JSON.parse(localStorage.getItem('gstinBankMaster') || '{}');
+function saveBankMaster() {
+  const g = cleanGSTIN(val('gstin')), account = cleanAccount(val('account')), ifsc = cleanIFSC(val('ifsc'));
+  if (gstCheck(g) !== g[14] || !/^\d{9,18}$/.test(account) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return;
+  localStorage.setItem('gstinBankMaster', JSON.stringify({ ...bankMaster(), [g]: { account, ifsc, vendor: val('vendor') } }));
+}
+// Every export and register entry passes through here
+function confirmChecks() {
+  const bad = qcIssues().iss.filter(x => /^[❌⚠]/u.test(x));
+  return !bad.length || confirm(L('Please check before continuing:', 'આગળ વધતાં પહેલાં ચકાસો:') + '\n\n' + bad.join('\n') + '\n\n' + L('Have you compared these with the bill? OK = continue', 'બિલ સાથે સરખાવ્યું છે? OK = આગળ વધો'));
+}
+function qcIssues() {
+  const c = calc();
+  const iss = [];
+  const flags = { gstin:false, account:false, ifsc:false, billDate:false, gstPair:false };
+  const ad = isAd(), hasBank = val('account') || val('ifsc');
+  const req = [...requiredFields(), ...(!ad && hasBank ? ['party','account','ifsc'] : [])].map(k => [k, labelOf(k)]);
+  req.forEach(([k,n]) => { if (!val(k)) iss.push('❌ ' + n + L(' is empty', ' ખાલી છે')); });
+  if (c.fromPrinted && val('netAmount') === '' && Math.abs(c.tax - c.sub) > 0.01) iss.push(L(`⚠ Amount before GST was not read. ₹ ${inr(c.tax)} is only calculated, check the bill`, `⚠ GST પહેલાંની રકમ વંચાઈ નથી. ₹ ${inr(c.tax)} ફક્ત ગણતરી છે, બિલ જુઓ`));
+  if (val('party') && PUB_LIST.some(x => x[2].toUpperCase() === val('party').toUpperCase())) iss.push(L(`⚠ Account holder "${val('party')}" is the newspaper name. Check the name on the bank account`, `⚠ ખાતેદારનું નામ "${val('party')}" સમાચારપત્રનું નામ છે. બેંક ખાતાનું નામ ચકાસો`));
+  const gstDue = c.tax * num('gstPct') / 100;
+  if (ad && c.gst > 0 && Math.abs(c.gst - gstDue) > 1) iss.push(L(`❌ GST ₹ ${inr(c.gst)} is wrong. ${val('gstPct')}% of ₹ ${inr(c.tax)} = ₹ ${inr(gstDue)}. Check the digits`, `❌ GST ₹ ${inr(c.gst)} બરાબર નથી. ₹ ${inr(c.tax)} ના ${val('gstPct')}% = ₹ ${inr(gstDue)}. આંકડા ચકાસો`));
+  const itemsNet = c.sub > 0 ? c.sub + num('colourAmt') - num('discountAmt') : 0;
+  if (itemsNet > 0 && val('netAmount') !== '' && Math.abs(itemsNet - num('netAmount')) > 1) iss.push(L(`⚠ Items add up to ₹ ${inr(itemsNet)} but the amount before GST is ₹ ${inr(num('netAmount'))}`, `⚠ આવૃત્તિનો સરવાળો ₹ ${inr(itemsNet)} અને GST પહેલાંની રકમ ₹ ${inr(num('netAmount'))} મળતાં નથી`));
+  // Gujarati or English only: a mix with other scripts means the scan misread it
+  if (val('roNo') && !/^([\x20-\x7E]+|[\u0A80-\u0AFF\d\s\/.\-]+)$/.test(val('roNo')) || val('roNo') && !/\d$/.test(asciiDigits(val('roNo')))) { iss.push(L(`❌ RO no. was not read properly: ${val('roNo')}`, `❌ RO નંબર બરાબર વંચાયો નથી: ${val('roNo')}`)); flags.roNo = true; }
+  if (!ad && !hasBank && $('billType').value !== 'Food') iss.push(L('⚠ No bank details on the bill', '⚠ બિલમાં બેંક વિગત નથી'));
+  if (!ad && !(c.gst > 0) && itemsNet > 0 && c.tot > 0 && Math.abs(itemsNet - c.tot) > 1) iss.push(L(`⚠ Items add up to ₹ ${inr(itemsNet)} but the total is ₹ ${inr(c.tot)}`, `⚠ આઇટમનો સરવાળો ₹ ${inr(itemsNet)} છે, કુલ રકમ ₹ ${inr(c.tot)} છે`));
+  if (ad && !val('branch')) iss.push(L('⚠ Branch is empty', '⚠ શાખા ખાલી છે'));
+  if (isOwnOffice(val('party'))) { iss.push(L('❌ Account holder is our own office. Enter the vendor name', '❌ ખાતેદારના નામમાં આપણી કચેરીનું નામ છે. વિક્રેતાનું નામ લખો')); flags.party = true; }
+  const lastNo = s => (asciiDigits(s || '').match(/(\d+)\D*$/) || [])[1];
+  const billRo = ($('ocrText').value.match(/"bill_ro_no":\s*"([^"]*)"/) || [])[1];
+  if (billRo && val('roNo') && lastNo(billRo) !== lastNo(val('roNo'))) iss.push(L(`⚠ RO no. differs: bill ${billRo}, RO letter ${val('roNo')}`, `⚠ RO નંબર અલગ છે: બિલમાં ${billRo}, RO પત્રમાં ${val('roNo')}`));
+  const billRoDate = normDate(($('ocrText').value.match(/"bill_ro_date":\s*"([^"]*)"/) || [])[1] || '');
+  if (billRoDate && val('roDate') && billRoDate !== val('roDate')) iss.push(L(`⚠ RO date differs: bill ${billRoDate}, RO letter ${val('roDate')}`, `⚠ RO તારીખ અલગ છે: બિલમાં ${billRoDate}, RO પત્રમાં ${val('roDate')}`));
+  if (!(c.tot > 0)) iss.push(L('❌ Total amount is empty', '❌ કુલ રકમ ખાલી છે'));
+  if (ad && !(c.gst > 0) && num('gstPct') > 0) iss.push(L(`❌ GST amount is empty (${val('gstPct')}%)`, `❌ GST રકમ ખાલી છે (${val('gstPct')}%)`));
+
+  const realDate = s => {
+    const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const d = m && new Date(+m[3], +m[2] - 1, +m[1]);
+    return d && d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? d : null;
+  };
+  const fyStart = parseInt(asciiDigits(val('fy')), 10);
+  ['billDate','roDate','adDate'].map(k => [k, labelOf(k)]).forEach(([k, n]) => {
+    if (!val(k)) return;
+    const d = realDate(val(k));
+    if (!d) { iss.push(L(`❌ ${n} is not valid: ${val(k)}`, `❌ ${n} ખોટી છે: ${val(k)}`)); flags[k] = true; }
+    else if (fyStart && (d < new Date(fyStart, 3, 1) || d > new Date(fyStart + 1, 2, 31))) {
+      iss.push(L(`❌ ${n} ${val(k)} is outside financial year ${val('fy')}`, `❌ ${n} ${val(k)} નાણાકીય વર્ષ ${val('fy')} ની બહાર છે`)); flags[k] = true;
+    }
+  });
+
+  const ifsc = cleanIFSC(val('ifsc'));
+  const pre = ifsc.slice(0,4);
+  if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) { iss.push(L('❌ IFSC is not valid: ', '❌ IFSC બરાબર નથી: ') + ifsc); flags.ifsc = true; }
+
+  const acc = cleanAccount(val('account'));
+  if (acc) {
+    if (/[^0-9]/.test(acc)) { iss.push(L('❌ Account no. contains letters: ', '❌ ખાતા નંબરમાં અક્ષર છે: ') + acc); flags.account = true; }
+    else if (BANK_LEN[pre] && !BANK_LEN[pre].includes(acc.length)) {
+      iss.push(L(`⚠ ${BANK_NAME[pre] || pre} accounts usually have ${BANK_LEN[pre].join('/')} digits, this has ${acc.length}`, `⚠ ${BANK_NAME[pre] || pre} ખાતામાં સામાન્ય રીતે ${BANK_LEN[pre].join('/')} આંકડા હોય, અહીં ${acc.length} છે`));
+      flags.account = true;
+    }
+  }
+
+  const g = cleanGSTIN(val('gstin'));
+  if (g) {
+    if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) { iss.push(L('⚠ GSTIN is not valid: ', '⚠ GSTIN બરાબર નથી: ') + g); flags.gstin = true; }
+    else if (gstCheck(g) !== g[14]) { iss.push(L(`⚠ GSTIN seems to have a wrong character: ${g}`, `⚠ GSTIN માં કોઈ અક્ષર ખોટો લાગે છે: ${g}`)); flags.gstin = true; }
+  }
+
+  // Vendor's own verified bank details, remembered from earlier bills
+  if (!g) { if (ad || c.gst > 0) iss.push(L('⚠ Vendor GSTIN is empty, so the account cannot be compared with earlier bills', '⚠ વિક્રેતા GSTIN ખાલી છે, એટલે જૂના ખાતા સાથે સરખામણી નહીં થાય')); }
+  else {
+    if (isOwnGSTIN(g)) { iss.push(L('❌ Vendor GSTIN is our own office GSTIN', '❌ વિક્રેતા GSTIN માં આપણી કચેરીનો GSTIN છે')); flags.gstin = true; }
+    const m = bankMaster()[g];
+    const other = docList.find(r => differentBank(r, { id: curId, gstin: g, account: acc, ifsc }));
+    if (!m && other) iss.push(L(`⚠ Another bill of this vendor has a different account or IFSC (${other.account} / ${other.ifsc})`, `⚠ આ વિક્રેતાના બીજા બિલમાં ખાતું કે IFSC અલગ છે (${other.account} / ${other.ifsc})`));
+    if (m && acc && m.account !== acc) { iss.push(L(`❌ Account no. changed: earlier ${m.account}, now ${acc}. Check the bill`, `❌ ખાતા નંબર બદલાયો છે: પહેલાં ${m.account}, હવે ${acc}. બિલ ચકાસો`)); flags.account = true; }
+    if (m && ifsc && m.ifsc !== ifsc) { iss.push(L(`❌ IFSC changed: earlier ${m.ifsc}, now ${ifsc}. Check the bill`, `❌ IFSC બદલાયો છે: પહેલાં ${m.ifsc}, હવે ${ifsc}. બિલ ચકાસો`)); flags.ifsc = true; }
+  }
+
+  if (ad && Math.abs((num('sgstPct') + num('cgstPct') + num('igstPct')) - num('gstPct')) > 0.01) {
+    iss.push(L('⚠ GST % does not add up', '⚠ GST % નો સરવાળો મળતો નથી'));
+  }
+  if (num('igstPct') === 0 && val('sgstAmt') !== '' && val('cgstAmt') !== '' && Math.abs(num('sgstAmt') - num('cgstAmt')) > 0.01) {
+    iss.push(L(`⚠ SGST (${val('sgstAmt')}) and CGST (${val('cgstAmt')}) are not equal`, `⚠ SGST (${val('sgstAmt')}) અને CGST (${val('cgstAmt')}) સરખા નથી`));
+    flags.gstPair = true;
+  }
+
+  // State-code match check (Vendor GSTIN vs Customer GSTIN)
+  const pg = cleanGSTIN(val('partyGst'));
+  if (g.length >= 2 && pg.length >= 2 && /^\d{2}$/.test(g.slice(0,2)) && /^\d{2}$/.test(pg.slice(0,2))) {
+    const sameState = g.slice(0,2) === pg.slice(0,2);
+    if (sameState && num('igstPct') > 0 && num('sgstPct') === 0 && num('cgstPct') === 0) {
+      iss.push(L(`⚠ Bill is from Gujarat: expected SGST/CGST, not IGST. Please check`, `⚠ ગુજરાતનું બિલ છે, IGST નહીં પણ SGST/CGST હોય. ચકાસો`));
+    } else if (!sameState && (num('sgstPct') > 0 || num('cgstPct') > 0) && num('igstPct') === 0) {
+      iss.push(L(`⚠ Bill is from another state: expected IGST. Please check`, `⚠ બીજા રાજ્યનું બિલ છે, IGST હોવો જોઈએ. ચકાસો`));
+    }
+  }
+
+  const inv = num('invoiceTotal');
+  const netBase = val('netAmount') !== '' ? num('netAmount') : editions.reduce((a, e) => a + (parseFloat(e[7]) || 0), 0);
+  const gstPairSum = (val('sgstAmt') !== '' ? num('sgstAmt') : 0) + (val('cgstAmt') !== '' ? num('cgstAmt') : 0) + num('igstAmt');
+  const expectedFromParts = (netBase > 0 && gstPairSum > 0) ? +(netBase + gstPairSum).toFixed(2) : 0;
+  if (inv > 0) {
+    if (expectedFromParts > 0 && Math.abs(inv - expectedFromParts) > 1) {
+      iss.push(L(`❌ Total ₹ ${inr(inv)} does not match. Amount + GST = ₹ ${inr(expectedFromParts)}`, `❌ કુલ રકમ ₹ ${inr(inv)} મળતી નથી. રકમ + GST = ₹ ${inr(expectedFromParts)}`));
+    } else {
+      iss.push(L('✅ Using the total printed on the bill: ₹ ', '✅ બિલની કુલ રકમ લીધી છે: ₹ ') + inr(inv));
+    }
+  }
+
+  // Duplicate check across Active Register & Recycle Bin (Bill No + Vendor + FY)
+  const bNo = val('billNo').toUpperCase();
+  const vName = val('vendor').toUpperCase();
+  const curFy = val('fy');
+  if (bNo) {
+    const dupActive = docList.find(r => String(r.billNo||'').toUpperCase() === bNo && (!vName || String(r.vendor||'').toUpperCase() === vName) && (!curFy || !r.fy || r.fy === curFy) && r.id !== curId);
+    const dupBin = recycleBin.find(r => String(r.billNo||'').toUpperCase() === bNo && (!vName || String(r.vendor||'').toUpperCase() === vName));
+    if (dupActive) iss.push(L(`❌ Bill no. ${val('billNo')} is already in the list`, `❌ બિલ નંબર ${val('billNo')} પહેલેથી યાદીમાં છે`));
+    else if (dupBin) iss.push(L(`⚠ Bill no. ${val('billNo')} is in the deleted list`, `⚠ બિલ નંબર ${val('billNo')} કાઢી નાખેલી યાદીમાં છે`));
+  }
+
+  // Prior-Payment / Repeat-RO Guard
+  const roNo = val('roNo').toUpperCase();
+  if (roNo) {
+    const priorRo = docList.filter(r => String(r.roNo||'').toUpperCase() === roNo && r.billNo !== val('billNo') && String(r.vendor||'').toUpperCase() === vName);
+    if (priorRo.length) iss.push(L(`⚠ This vendor already has ${priorRo.length} bill(s) on this RO no.`, `⚠ આ RO નંબર પર આ વિક્રેતાનાં ${priorRo.length} બિલ પહેલેથી છે`));
+  }
+
+  return { iss, flags };
+}
+
+function render() {
+  const c = calc();
+  const activeCalcId = (document.activeElement && $('calc').contains(document.activeElement)) ? document.activeElement.id : null;
+  const activeSelStart = activeCalcId ? document.activeElement.selectionStart : null;
+  const activeSelEnd = activeCalcId ? document.activeElement.selectionEnd : null;
+  const itemsNet = c.sub > 0 ? c.sub + num('colourAmt') - num('discountAmt') : 0;
+  const net = num('netAmount') || itemsNet;
+  const row = (key, label, due) => {
+    const v = val(key);
+    const state = !(due > 0) ? '' : v === '' ? 'bad' : Math.abs(num(key) - due) <= 1 ? 'ok' : 'bad';
+    const mirror = key === 'sgstAmt' ? "syncTaxPair('sgstAmt','cgstAmt');" : (key === 'cgstAmt' ? "syncTaxPair('cgstAmt','sgstAmt');" : '');
+    const hide = v === '' && (key === 'extraCharge' || key === 'grossTotal');
+    return `<tr class="${state}"${hide ? ' style="display:none"' : ''}><td>${label}</td><td class="in"><input id="f_${key}" aria-label="${label}" value="${escHtml(v)}" oninput="${mirror}render();queueSave()"></td><td class="num">${due > 0 ? inr(due) : ''}</td><td class="ck">${state === 'ok' ? '✓' : state === 'bad' ? (v === '' ? L('Empty', 'ખાલી') : '✗') : ''}</td></tr>`;
+  };
+  const pct = k => num(k) > 0 ? ` ${val(k)}%` : '';
+  const gstPaid = num('sgstAmt') + num('cgstAmt') + num('igstAmt');
+  $('calc').innerHTML = `
+    <table>
+      <tr><th>${L('Amount ₹', 'રકમ ₹')}</th><th class="num">${L('On the bill', 'બિલ પ્રમાણે')}</th><th class="num">${L('Calculated', 'ગણતરી')}</th><th>${L('Check', 'તપાસ')}</th></tr>
+      <tr><td>${L('Items total', 'આવૃત્તિનો સરવાળો')}</td><td></td><td class="num">${c.sub > 0 ? inr(c.sub) : ''}</td><td></td></tr>
+      ${row('colourAmt', L('Extra (+)', 'વધારાનો (+)'), 0)}
+      ${row('discountAmt', L('Discount (−)', 'ડિસ્કાઉન્ટ (−)'), 0)}
+      ${row('netAmount', L('Amount before GST', 'GST પહેલાંની રકમ'), itemsNet)}
+      ${row('sgstAmt', 'SGST' + pct('sgstPct'), net * num('sgstPct') / 100)}
+      ${row('cgstAmt', 'CGST' + pct('cgstPct'), net * num('cgstPct') / 100)}
+      ${row('igstAmt', 'IGST' + pct('igstPct'), net * num('igstPct') / 100)}
+      ${row('extraCharge', L('Other charge', 'અન્ય ચાર્જ'), 0)}
+      ${row('grossTotal', L('Gross total', 'ગ્રોસ ટોટલ'), 0)}
+      ${row('invoiceTotal', L('Bill total', 'બિલની કુલ રકમ'), gstPaid > 0 ? net + gstPaid : 0)}
+      <tr class="fin"><td>${L('Amount to pay', 'ચૂકવવાની રકમ')}</td><td colspan="3" class="num">₹ ${inr(c.tot)}</td></tr>
+      <tr class="wd"><td colspan="4">${L('In words:', 'અંકે:')} ${escHtml(words(c.tot))}</td></tr>
+    </table>
+  `;
+  if (activeCalcId && $(activeCalcId)) {
+    const el = $(activeCalcId);
+    el.focus();
+    if (activeSelStart !== null && el.setSelectionRange) {
+      try { el.setSelectionRange(activeSelStart, activeSelEnd); } catch (_) {}
+    }
+  }
+  $('preview').innerHTML = docText(true);
+
+  const { iss, flags } = qcIssues();
+  $('qc').innerHTML = [...iss].sort((a, b) => '❌⚠✅'.indexOf(a[0]) - '❌⚠✅'.indexOf(b[0]))
+    .map(x => `<div class="${x[0] === '❌' ? 'e' : x[0] === '⚠' ? 'w' : 'g'}">${escHtml(x)}</div>`).join('');
+  ['gstin','account','ifsc','billDate'].forEach(k => {
+    const el = $('f_' + k);
+    if (el) el.classList.toggle('flag-warn', !!flags[k]);
+  });
+}
+
+// ================= PDF / IMAGE IMPORT & PAGE SELECTION =================
+function resetForm() {
+  FIELDS.forEach(f => {
+    const keepDefault = ['gstPct','sgstPct','cgstPct','igstPct','days','size','customer','partyGst','budget','fy', ...LETTER_REFS].includes(f[0]);
+    $('f_' + f[0]).value = keepDefault ? DEFAULTS[f[0]] : '';
+  });
+  clearTimeout(draftTimer);
+  setType('Advertisement');
+  editions = [['','LP','','25','4',100,0,0]];
+  $('ocrText').value = '';
+  renderEd();
+  render();
+}
+
+let shownPage = 0;
+function renderThumbnails() {
+  $('pages').innerHTML = pages.length < 2 ? '' : pages.map((p, i) =>
+    `<button type="button" class="page${i === shownPage ? ' cur' : ''}" aria-label="${L('Show page', 'પાનું જુઓ')} ${i + 1}" onclick="showViewerPage(${i})">${i + 1}</button>`).join('');
+  for (const [id, role] of [['invPage', 'Invoice'], ['roPage', 'RO Letter']]) {
+    $(id).innerHTML = '<option value="-1">—</option>' + pages.map((p, i) => `<option value="${i}">${L('Page', 'પાનું')} ${i + 1}</option>`).join('');
+    $(id).value = pages.findIndex(p => p.label === role);
+    $(id).disabled = !pages.length;
+  }
+}
+function setPage(role, i) {
+  pages.forEach(p => { if (p.label === role) p.label = 'None'; });
+  if (pages[i]) pages[i].label = role;
+}
+function choosePage(role, i) {
+  chosen[role] = true; // the operator's choice always wins over the automatic one
+  setPage(role, +i);
+  if (pages[i]) showViewerPage(+i); else renderThumbnails();
+}
+
+// Finds the invoice and RO letter from the words on each page. Runs on this computer; nothing is sent.
+let chosen = {}, finding = null;
+const INVOICE_WORDS = [/INVOICE/, /BILL\s*(NO|DATE)/, /GST\s*(IN|NO)/, /IFSC/, /A\s*\/?\s*C\.?\s*(NO|N0)|ACCOUNT\s*N/, /[SC]GST/, /IGST/, /\b(HSN|SAC)\b/, /TAXABLE|NET\s*AMOUNT/, /TOTAL/, /AMOUNT\s*IN\s*WORDS|RUPEES/, /\bRATE\b/];
+const RO_WORDS = [[/માહિતી\s*\/\s*વ/, 3], [/નિયામકશ્રીની/, 1], [/વ્યવસ્થાપક/, 2], [/જાહેરખબર/, 1], [/RELEASE\s*ORDER/i, 3]];
+function pageScores(text) {
+  const up = text.toUpperCase();
+  return {
+    inv: INVOICE_WORDS.filter(r => r.test(up)).length - (/(ADVANCE|STAMP)\s*RECE|RECEIVED\s*(PAYMENT\s*)?WITH/.test(up) ? 3 : 0),
+    ro: RO_WORDS.reduce((s, [r, n]) => s + (r.test(text) ? n : 0), 0)
+  };
+}
+async function findPages() {
+  const list = pages, score = [], workers = [];
+  const best = k => score.reduce((b, s, i) => s && (b < 0 || s[k] > score[b][k]) ? i : b, -1);
+  const sure = () => best('inv') >= 0 && score[best('inv')].inv >= 5 && score[best('ro')].ro >= 4;
+  let next = 0;
+  const run = async () => {
+    let w = null;
+    while (next < list.length && !sure() && pages === list) {
+      const i = next++, p = list[i];
+      if (p.text && p.text.length > 100) { score[i] = pageScores(p.text); continue; }
+      if (!w) {
+        w = await Tesseract.createWorker();
+        workers.push(w);
+        await w.loadLanguage('guj+eng');
+        await w.initialize('guj+eng');
+      }
+      score[i] = pageScores((await w.recognize(prepCanvas(p.canvas, 1000).toDataURL('image/png'))).data.text);
+    }
+  };
+  // stop as soon as both pages are certain, without waiting for a slow newspaper page
+  let timer;
+  const early = new Promise(ok => { timer = setInterval(() => { if (sure() || pages !== list) ok(); }, 150); });
+  try { await Promise.race([Promise.all([run(), run(), run()]), early]); }
+  finally { clearInterval(timer); workers.forEach(w => w.terminate()); }
+  if (pages !== list) return;
+  const ro = best('ro'), inv = best('inv');
+  const roOk = ro >= 0 && score[ro].ro >= 3, invOk = inv >= 0 && score[inv].inv >= 3;
+  if (roOk && !chosen['RO Letter'] && !(chosen.Invoice && list[ro].label === 'Invoice')) setPage('RO Letter', ro);
+  if (invOk && !chosen.Invoice && list[inv].label !== 'RO Letter') setPage('Invoice', inv);
+  return invOk;
+}
+async function openPages() {
+  chosen = {};
+  setPage('Invoice', 0);
+  showViewerPage(0);
+  if (pages.length > 1) {
+    const list = pages;
+    busy(L('Finding the invoice page...', 'બિલનું પાનું શોધાય છે...'));
+    finding = findPages().catch(err => { console.warn(err); return false; });
+    const found = await finding;
+    if (pages !== list) return;
+    finding = null;
+    const inv = pages.findIndex(p => p.label === 'Invoice');
+    if (!chosen.Invoice && !chosen['RO Letter'] && inv >= 0) showViewerPage(inv); else renderThumbnails();
+    if (!found && !chosen.Invoice) {
+      $('status').innerHTML = `<span class="badge-warn">${L('⚠ Invoice page not found. Choose it from the "Invoice page" list.', '⚠ બિલનું પાનું મળ્યું નહીં. "બિલનું પાનું" યાદીમાંથી પસંદ કરો.')}</span>`;
+      return;
+    }
+  }
+  $('status').innerHTML = `<span class="badge-ok">${L('✓ Check the invoice page, then press "2. Scan Bill".', '✓ બિલનું પાનું તપાસો, પછી "2. બિલ વાંચો" દબાવો.')}</span>`;
+}
+function showViewerPage(idx) {
+  if (!pages[idx]) return;
+  shownPage = idx;
+  $('invView').src = pages[idx].canvas.toDataURL('image/jpeg', 0.9);
+  $('invView').style.display = 'block';
+  $('invEmpty').style.display = 'none';
+  renderThumbnails();
+  zoomFit();
+}
+$('openBtn').onclick = () => $('file').click();
+$('invWrap').addEventListener('dragover', e => e.preventDefault());
+$('invWrap').addEventListener('drop', e => {
+  e.preventDefault();
+  if (!e.dataTransfer.files.length || batchRunning) return;
+  $('file').files = e.dataTransfer.files;
+  $('file').dispatchEvent(new Event('change'));
+});
+
+// Print mode does not wait for the screen, so the batch also works in a minimised window
+async function loadPages(f) {
+  const out = [];
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+    if (typeof pdfjsLib === 'undefined') {
+      throw new Error('PDF.js library did not load (check internet/firewall or use local pdf.min.js).');
+    }
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pg = await pdf.getPage(i);
+      const vp = pg.getViewport({ scale: 2.0 });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp, intent: 'print' }).promise;
+      const tc = await pg.getTextContent();
+      const txt = tc.items.map(x => x.str).join(' ').trim();
+      out.push({ canvas: cv, text: txt, ocr: '', label: 'None' });
+    }
+  } else {
+    const img = new Image();
+    img.src = URL.createObjectURL(f);
+    await img.decode();
+    const cv = document.createElement('canvas');
+    cv.width = img.width; cv.height = img.height;
+    cv.getContext('2d').drawImage(img, 0, 0);
+    out.push({ canvas: cv, text: '', ocr: '', label: 'None' });
+  }
+  return out;
+}
+async function autoPages() {
+  chosen = {};
+  setPage('Invoice', 0);
+  return pages.length < 2 || await findPages().catch(err => { console.warn(err); return false; });
+}
+
+$('file').addEventListener('change', async e => {
+  const files = [...e.target.files];
+  const f = files[0];
+  if (!f || batchRunning) return;
+  if (files.length > 1) { switchView('batch'); e.target.value = ''; return addToBatch(files); }
+  const known = docList.find(r => r.key === fileKey(f));
+  if (known) { e.target.value = ''; showToast(L('This bill is already saved. Opening it.', 'આ બિલ પહેલેથી સેવ છે. ખૂલે છે.')); return openBill(known.id); }
+  await flushSave();
+  openToken++;
+  setCurrent(null, f);
+  resetForm();
+  importedName = f.name.replace(/\.[^.]+$/, '');
+  pages = [];
+  $('status').innerHTML = `<div class="badge-warn">${escHtml(f.name)} ${L('is opening...', 'ખૂલે છે...')}</div>`;
+  try {
+    pages = await loadPages(f);
+    await openPages();
+  } catch (err) {
+    $('status').innerHTML = `<div class="badge-warn">${L('⚠ The file could not be opened:', '⚠ ફાઇલ ખૂલી નહીં:')} ${escHtml(err.message)}</div>`;
+  } finally {
+    e.target.value = '';
+  }
+});
+
+// ================= ZOOM & PAN =================
+let zScale = 1, zX = 0, zY = 0;
+function applyZoom() { $('invView').style.transform = `translate(${zX}px,${zY}px) scale(${zScale})`; }
+function zoomBy(f, cx, cy) {
+  const r = $('invWrap').getBoundingClientRect();
+  cx = cx ?? r.width / 2; cy = cy ?? r.height / 2;
+  const ns = Math.min(5, Math.max(1, zScale * f));
+  zX = cx - (cx - zX) * (ns / zScale);
+  zY = cy - (cy - zY) * (ns / zScale);
+  zScale = ns;
+  if (zScale === 1) { zX = 0; zY = 0; }
+  applyZoom();
+}
+function zoomFit() { zScale = 1; zX = 0; zY = 0; applyZoom(); }
+$('zoomIn').onclick = () => zoomBy(1.3);
+$('zoomOut').onclick = () => zoomBy(1 / 1.3);
+$('zoomReset').onclick = zoomFit;
+(function () {
+  const wrap = $('invWrap');
+  let drag = null;
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = wrap.getBoundingClientRect();
+    if (pages.length) zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  wrap.addEventListener('pointerdown', e => { drag = { x: e.clientX - zX, y: e.clientY - zY }; wrap.setPointerCapture(e.pointerId); wrap.style.cursor = 'grabbing'; });
+  wrap.addEventListener('pointermove', e => { if (drag) { zX = e.clientX - drag.x; zY = e.clientY - drag.y; applyZoom(); } });
+  wrap.addEventListener('pointerup', () => { drag = null; wrap.style.cursor = 'grab'; });
+  wrap.addEventListener('dblclick', e => { const r = wrap.getBoundingClientRect(); zScale > 1 ? zoomFit() : zoomBy(2.2, e.clientX - r.left, e.clientY - r.top); });
+})();
+
+// ================= DUAL-LANGUAGE OCR =================
+function prepCanvas(src, maxW = 1600) {
+  const scale = src.width > maxW ? (maxW / src.width) : 1;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(src.width * scale);
+  cv.height = Math.round(src.height * scale);
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(src, 0, 0, cv.width, cv.height);
+  return cv;
+}
+
+async function runOfflineOCR(canvas, lang, onProg) {
+  const cv = prepCanvas(canvas, 1600);
+  try {
+    const r = await Tesseract.recognize(cv.toDataURL('image/png'), lang, {
+      logger: m => { if (m.status === 'recognizing text' && onProg) onProg(m.progress); }
+    });
+    if (r && r.data && r.data.text && r.data.text.trim().length > 20) return r.data.text;
+    throw new Error('Empty OCR output');
+  } catch (err) {
+    if (lang !== 'eng') {
+      return await runOfflineOCR(canvas, 'eng', onProg);
+    }
+    throw err;
+  }
+}
+
+async function readOffline(p) {
+  if (p.text && p.text.length > 100) return p.text;
+  return runOfflineOCR(p.canvas, $('ocrLang').value, pr => busy(L(`Reading on this computer... ${Math.round(pr * 100)}%`, `કમ્પ્યુટર પર વંચાય છે... ${Math.round(pr * 100)}%`)));
+}
+
+// ================= SINGLE DETERMINISTIC EXTRACTOR =================
+function extractFromPages() {
+  const invPages = pages.filter(p => p.label === 'Invoice').map(p => p.ocr || p.text || '');
+  const roPages = pages.filter(p => p.label === 'RO Letter').map(p => p.ocr || p.text || '');
+  const invText = invPages.length ? invPages.join('\n') : $('ocrText').value;
+  const roText = roPages.join('\n').replace(/ર(?=[૦-૯])|(?<=[૦-૯])ર/g, '૨');
+  const full = (invText + '\n' + roText).trim();
+  const up = asciiDigits(invText).toUpperCase().replace(/\|/g, ' ');
+  const roUp = asciiDigits(roText || full).toUpperCase();
+
+  // 1) Publication / Vendor Gujarati name
+  for (const [re, gu, en] of PUB_LIST) {
+    if (re.test(full)) {
+      setVal('vendorGu', gu);
+      if (!val('vendor')) setVal('vendor', en.toUpperCase());
+      break;
+    }
+  }
+  const legalM = up.match(/\b([A-Z][A-Z &\.]{3,45}?(?:PVT\.?\s*LTD\.?|PRIVATE\s+LIMITED|LIMITED))\b/);
+  if (legalM) setVal('vendor', legalM[1].replace(/\s+/g, ' ').trim());
+  if (!val('party') && val('vendor')) setVal('party', val('vendor'));
+
+  // 2) Customer
+  if (/SOCIAL\s*DEFENCE/i.test(full) || /સમાજ\s*સુરક્ષા/.test(full)) {
+    setVal('customer', 'Director of Social Defence, Gandhinagar');
+  }
+
+  // 3) GSTIN & PAN (separate Vendor vs Customer)
+  const gstMatches = [...up.matchAll(/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]{3}\b/g)].map(m => cleanGSTIN(m[0]));
+  const partyGstM = up.match(/PARTY\s*GST\s*(?:NO\.?)?\s*[:\-]?\s*(\d{2}[A-Z0-9]{13})/);
+  if (partyGstM && !val('partyGst')) setVal('partyGst', cleanGSTIN(partyGstM[1]));
+  const vendorGst = gstMatches.find(g => !isOwnGSTIN(g) && gstCheck(g) === g[14]) || gstMatches.find(g => !isOwnGSTIN(g));
+  if (vendorGst) setVal('gstin', vendorGst);
+  if (!val('partyGst')) {
+    const other = gstMatches.find(g => g !== val('gstin'));
+    if (other) setVal('partyGst', other);
+  }
+  const panM = up.match(/PAN\s*(?:NO\.?)?\s*[:\-]?\s*([A-Z]{5}\d{4}[A-Z])/);
+  if (panM) setVal('pan', panM[1]);
+  else if (val('gstin').length >= 12) setVal('pan', val('gstin').slice(2, 12));
+
+  // 4) Bill No & Bill Date
+  const billM = up.match(/(?:BILL|INVOICE)\s*N[O0]\.?\s*[:\-]?\s*([A-Z0-9]+(?:[\/\-][A-Z0-9]+)*)/);
+  if (billM && !/DATE/i.test(billM[1])) setVal('billNo', billM[1].trim());
+  const dateM = up.match(/(?:BILL\s*DATE|INVOICE\s*DATE|(?<![O0]\.?\s?|ACK\s?)DATE)\s*[:\-]?\s*(\d{1,2}[\/\-](?:\d{1,2}|[A-Z]{3})[\/\-]\d{2,4})/);
+  if (dateM) {
+    setVal('billDate', normDate(dateM[1]));
+  }
+
+  // 5) RO No & RO Date (English or Gujarati)
+  const roEn = roUp.match(/\b((?:INFO|MAHITI)\/[A-Z0-9\/\-]+)\b/);
+  const roGu = (roText || full).match(/(માહિતી\s*\/[\u0A80-\u0AFF\w\/\-]+)/);
+  if (roEn) setVal('roNo', roEn[1].replace(/\-+$/, ''));
+  else if (roGu) setVal('roNo', roGu[1]);
+
+  const roDateEn = up.match(/R\.?\s*O\.?\s*DATE\s*[:\-]?\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})/);
+  const roDateGu = asciiDigits(roText || full).match(/તા\.\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4})/);
+  // the RO letter itself is the authority for its date
+  if (roText && roDateGu) setVal('roDate', normDate(roDateGu[1]));
+  else if (roDateEn) setVal('roDate', normDate(roDateEn[1]));
+  else if (roDateGu) setVal('roDate', normDate(roDateGu[1]));
+
+  // 6) Caption / Ads Type / Through
+  const capM = invText.match(/Caption\s*[:\-]?\s*([^\n|]+)/i);
+  if (capM) setVal('caption', capM[1].trim());
+  const typeM = invText.match(/Ads\.?\s*Type\s*[:\-]?\s*([^\n|]+)/i);
+  if (typeM) setVal('adsType', typeM[1].trim());
+  const thrM = invText.match(/Through\s*[:\-]?\s*([^\n|]+)/i);
+  if (thrM) setVal('through', thrM[1].trim());
+
+  // 7) Bank Details
+  const ifscM = up.match(/\b([A-Z]{4}[0O][A-Z0-9]{6})\b/);
+  if (ifscM) {
+    const ic = cleanIFSC(ifscM[1]);
+    setVal('ifsc', ic);
+    const pre = ic.slice(0,4);
+    if (BANK_NAME[pre]) setVal('bank', BANK_NAME[pre]);
+  }
+  // Continuous-first account extractor: handles inline A/C No. after IFSC, BANK-..., and multi-line layouts
+  const accLines = up.split(/\r?\n/);
+  let pickedAcc = '';
+  for (const ln of accLines) {
+    if (!/(?:A[\/IL1]?C|ACCOUNT|ACCT|BANK)/i.test(ln)) continue;
+    const noIfsc = ln.replace(/\b[A-Z]{4}[0O][A-Z0-9]{6}\b/g, ' ');
+    const m = noIfsc.match(/(?:\bA[\/IL1]?C|ACCOUNT|ACCT)(?:\s*NO\.?)?\s*[:\-\.]?\s*([0-9O]{9,18})(?:\s|$|[^0-9O])/);
+    if (m) { pickedAcc = cleanAccount(m[1]); break; }
+    const mSp = noIfsc.match(/(?:\bA[\/IL1]?C|ACCOUNT|ACCT)(?:\s*NO\.?)?\s*[:\-\.]?\s*([0-9O]{4,18}(?:\s[0-9O]{2,8})?)/);
+    if (mSp) {
+      const cand = cleanAccount(mSp[1]);
+      if (cand.length >= 9 && cand.length <= 18) { pickedAcc = cand; break; }
+    }
+  }
+  if (!pickedAcc) {
+    const noIfscAll = up.replace(/\b[A-Z]{4}[0O][A-Z0-9]{6}\b/g, ' ');
+    const accM = noIfscAll.match(/(?:\bA[\/IL1]?C|ACCOUNT|ACCT)(?:\s*NO\.?)?\s*[:\-\.]?\s*([0-9O]{9,18})/);
+    if (accM) pickedAcc = cleanAccount(accM[1]);
+  }
+  if (pickedAcc) setVal('account', pickedAcc);
+  const bankLine = up.match(/BANK\s*[\-\:]?\s*([A-Z ]{3,30}),\s*([A-Z0-9 ,]{3,45})/);
+  if (bankLine) {
+    if (!val('bank')) setVal('bank', bankLine[1].trim());
+    setVal('branch', bankLine[2].replace(/\s*A\/C.*/i, '').trim());
+  }
+
+  // Vendor GSTIN / PAN (prefer verified GSTIN; fix OCR O->0 in PAN digits)
+  const cleanPAN = (p) => {
+    let s = String(p || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    if (s.length !== 10) return s;
+    const a = s.split('');
+    [0,1,2,3,4,9].forEach(i => { if (a[i] === '0') a[i] = 'O'; });
+    [5,6,7,8].forEach(i => { if (a[i] === 'O') a[i] = '0'; });
+    return a.join('');
+  };
+  if (gstCheck(val('gstin')) !== val('gstin')[14]) {
+    const vendorGstDirect = [...up.matchAll(/GSTIN(?:\/UIN)?\s*[:\-]?\s*([0-9OIQ]{2}[A-Z0-9]{13})/g)].map(m => cleanGSTIN(m[1])).find(g => !isOwnGSTIN(g));
+    if (vendorGstDirect) setVal('gstin', vendorGstDirect);
+  }
+  const panDirect = up.match(/\bPAN\s*[:\-]?\s*([A-Z0-9]{10})\b/);
+  if (val('gstin').length >= 12) {
+    setVal('pan', cleanPAN(val('gstin').slice(2, 12)));
+  } else if (panDirect) {
+    setVal('pan', cleanPAN(panDirect[1]));
+  }
+
+  // Bill No (after BILL NO. or a RAJ/GT/ number)
+  const billDirect = up.match(/(?:BILL\s*NO\.?|INVOICE\s*NO\.?)\s*[:\-]?\s*([A-Z0-9]+(?:[\/\-][A-Z0-9]+)+)/)
+    || up.match(/\b(RAJ\/GT\/\d+[A-Z0-9\-]*)\b/);
+  if (billDirect) {
+    setVal('billNo', billDirect[1].trim());
+  }
+
+  // Bank / IFSC / Branch normalization
+  if (/ICICI\s*(?:BANK|DANK)/i.test(up)) {
+    setVal('bank', 'ICICI Bank');
+  }
+  if (val('caption')) setVal('caption', val('caption').replace(/\s*(?:Party\s*PAN|Party\s*GST|HSN\s*Code).*$/i, '').trim());
+  if (val('through')) setVal('through', val('through').replace(/\s*(?:Party\s*PAN|Party\s*GST|HSN\s*Code).*$/i, '').trim());
+
+  // 8) Taxes, Colour %, Discount % (strict decimal-safe SGST/CGST/IGST)
+  const parseTaxPct = (re) => {
+    const m = up.match(re);
+    if (!m) return null;
+    const raw = m[1].trim();
+    let v = parseFloat(raw);
+    if (isNaN(v)) return null;
+    // Handle OCR dropping decimal point in 2.5% -> 25% or 1.5% -> 15%
+    if (!raw.includes('.') && v >= 10 && v <= 28 && (v % 5 === 0)) {
+      v = +(v / 10).toFixed(2);
+    } else if (v > 28) {
+      v = +(v / 10).toFixed(2);
+    }
+    return v;
+  };
+  const colM = up.match(/COLOU?R\s*CHARGE[^%\n]{0,35}?(\d+(?:\.\d+)?)\s*%/);
+  if (colM) setVal('colourPct', parseFloat(colM[1]));
+  const disM = up.match(/DISCOUNT[^%\n]{0,25}?(\d+(?:\.\d+)?)\s*%/);
+  if (disM) setVal('discountPct', parseFloat(disM[1]));
+  const sgPct = parseTaxPct(/SGST[^%\n]{0,20}?(\d+(?:\.\d+)?)\s*%/);
+  const cgPct = parseTaxPct(/CGST[^%\n]{0,20}?(\d+(?:\.\d+)?)\s*%/);
+  const igPct = parseTaxPct(/IGST[^%\n]{0,20}?(\d+(?:\.\d+)?)\s*%/);
+  if (igPct > 0) {
+    setVal('igstPct', igPct); setVal('sgstPct', '0'); setVal('cgstPct', '0'); setVal('gstPct', igPct);
+  } else if (sgPct !== null || cgPct !== null) {
+    const s = sgPct !== null ? sgPct : cgPct;
+    const c = cgPct !== null ? cgPct : sgPct;
+    setVal('sgstPct', s); setVal('cgstPct', c); setVal('igstPct', '0'); setVal('gstPct', +(s + c).toFixed(2));
+  }
+
+  // 9) Multi-edition table parser (canonicalize city names, strip trailing OCR noise)
+  const CANON_CITIES = ['RAJKOT','JAMNAGAR','PORBANDAR','BHAVNAGAR','AHMEDABAD','SURAT','VADODARA'];
+  const parsedRows = [];
+  invText.split(/\r?\n/).forEach(line => {
+    const clean = asciiDigits(line).replace(/\|/g, ' ').trim();
+    // Format A: Date + Heading + W*C + Qty + Rate + Amount (e.g. 27-11-2026 ... 25*4 100 27.60 2,760.00)
+    const mA = clean.match(/(\d{2}[\-\/]\d{2}[\-\/]\d{4}).*?(\d+(?:\.\d+)?)\s*[\*x×]\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+([\d,]+\.\d{2})\s*$/i);
+    if (mA) {
+      const dt = normDate(mA[1]);
+      const wSz = mA[2], cSz = mA[3], qty = parseFloat(mA[4]), rate = parseFloat(mA[5]), amt = parseFloat(mA[6].replace(/,/g,''));
+      if (amt >= 100) {
+        parsedRows.push([val('vendorGu'), 'LP', dt, wSz, cSz, qty, rate, amt]);
+        return;
+      }
+    }
+    const m = clean.match(/^([A-Z][A-Z ]{2,28}?)\s+(LP|RP|FP|QP|INSIDE|FRONT|BACK)?\s*(\d{2}\/\d{2}\/\d{4})?\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+([\d,]+\.\d{2})$/i);
+    if (m) {
+      const rawCity = m[1].trim().toUpperCase();
+      const matchedCity = CANON_CITIES.find(c => rawCity.startsWith(c) || rawCity.includes(c));
+      if (matchedCity || m[2]) {
+        parsedRows.push([
+          matchedCity || rawCity,
+          (m[2] || 'LP').toUpperCase(),
+          m[3] || '',
+          m[4],
+          m[5],
+          parseFloat(m[6]),
+          parseFloat(m[7]),
+          parseFloat(m[8].replace(/,/g,''))
+        ]);
+      }
+    }
+  });
+  if (parsedRows.length) {
+    editions = parsedRows;
+    if (parsedRows[0][2]) setVal('adDate', parsedRows[0][2]);
+    renderEd();
+  }
+
+  // 10) Copy exact printed columns from invoice (line-aware, handles `(+): 2.5%` and OCR splits)
+  const pickAmt = (labelRe) => {
+    const lines = up.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      if (!labelRe.test(ln)) continue;
+      const same = ln.match(/([\d,]+\.\d{2})(?!.*[\d,]+\.\d{2})/);
+      if (same) return same[1].replace(/,/g, '');
+      for (let j = i + 1; j <= Math.min(i + 2, lines.length - 1); j++) {
+        const nextM = lines[j].trim().match(/^([\d,]+\.\d{2})$/);
+        if (nextM) return nextM[1].replace(/,/g, '');
+      }
+    }
+    return '';
+  };
+  const colAmt = pickAmt(/(?:EXTRA(?:\s+CHARGE(?:S)?)?|COLOUR\s*CHARGE\s*EXTRA)/);
+  const disAmt = pickAmt(/\bDISCOUNT\b/);
+  const netAmt = pickAmt(/TAXABLE\s*AMOUNT|SUB\.?\s*TOTAL/) || pickAmt(/NET\s*AMOUNT/);
+  const pickAllAmts = (labelRe) => {
+    const out = [];
+    const lines = up.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      if (!labelRe.test(ln)) continue;
+      const same = ln.match(/([\d,]+\.\d{2})(?!.*[\d,]+\.\d{2})/);
+      if (same) { out.push(same[1].replace(/,/g, '')); continue; }
+      for (let j = i + 1; j <= Math.min(i + 2, lines.length - 1); j++) {
+        const nextM = lines[j].trim().match(/^([\d,]+\.\d{2})$/);
+        if (nextM) { out.push(nextM[1].replace(/,/g, '')); break; }
+      }
+    }
+    return out;
+  };
+  const sgList = pickAllAmts(/\bSGST\b/);
+  const cgList = pickAllAmts(/\bCGST\b/);
+  const allTaxCands = [...sgList, ...cgList].map(Number).filter(n => !isNaN(n) && n > 0);
+  const netBase = parseFloat(String(netAmt || '').replace(/,/g, '')) || editions.reduce((a, e) => a + (parseFloat(e[7]) || 0), 0);
+  const expectedHalf = (num('igstPct') === 0 && netBase > 0 && num('sgstPct') > 0) ? +(netBase * num('sgstPct') / 100).toFixed(2) : null;
+  const pickBestHalf = (list, fallback) => {
+    if (!list.length) return fallback;
+    if (list.length === 1 || expectedHalf === null) return list[0];
+    return list.slice().sort((a, b) => Math.abs(Number(a) - expectedHalf) - Math.abs(Number(b) - expectedHalf))[0];
+  };
+  let sgAmt = pickBestHalf(sgList, '');
+  let cgAmt = pickBestHalf(cgList, '');
+  if (num('igstPct') === 0) {
+    if (sgAmt && cgAmt && Math.abs(Number(sgAmt) - Number(cgAmt)) > 0.01 && allTaxCands.length > 1 && expectedHalf !== null) {
+      const best = allTaxCands.slice().sort((a, b) => Math.abs(a - expectedHalf) - Math.abs(b - expectedHalf))[0];
+      sgAmt = best.toFixed(2);
+      cgAmt = best.toFixed(2);
+    } else if (sgAmt && !cgAmt) {
+      cgAmt = sgAmt;
+    } else if (cgAmt && !sgAmt) {
+      sgAmt = cgAmt;
+    }
+  }
+  const parseEnglishWordsAmount = (txt) => {
+    const m = String(txt || '').match(/(?:AMOUNT\s*IN\s*WORDS|RS\.?\s*IN\s*WORDS|IN\s*WORDS)\s*[:\-]?\s*([A-Z0-9 ,\-]+?)(?:\s+ONLY|\n|$)/i);
+    if (!m) return 0;
+    const ones = {ZERO:0,ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6,SEVEN:7,EIGHT:8,NINE:9,TEN:10,ELEVEN:11,TWELVE:12,THIRTEEN:13,FOURTEEN:14,FIFTEEN:15,SIXTEEN:16,SEVENTEEN:17,EIGHTEEN:18,NINETEEN:19};
+    const tens = {TWENTY:20,THIRTY:30,FORTY:40,FIFTY:50,SIXTY:60,SEVENTY:70,EIGHTY:80,NINETY:90};
+    const rawSeg = m[1].toUpperCase().split(/\bAND\s+PAISE\b|\bPAISE\b/i)[0];
+    const tokens = rawSeg.replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean);
+    let total = 0, cur = 0;
+    for (const tk of tokens) {
+      if (tk === 'AND' || tk === 'RUPEES' || tk === 'RUPEE' || tk === 'INR') continue;
+      if (ones[tk] !== undefined) cur += ones[tk];
+      else if (tens[tk] !== undefined) cur += tens[tk];
+      else if (tk === 'HUNDRED') cur = (cur || 1) * 100;
+      else if (tk === 'THOUSAND') { total += (cur || 1) * 1000; cur = 0; }
+      else if (tk === 'LAKH' || tk === 'LAKHS') { total += (cur || 1) * 100000; cur = 0; }
+      else if (tk === 'CRORE' || tk === 'CRORES') { total += (cur || 1) * 10000000; cur = 0; }
+    }
+    return total + cur;
+  };
+  const wordsAmt = parseEnglishWordsAmount(up);
+  const extAmt = pickAmt(/EXTRA(?:\s*CHARGE(?:S)?)?/);
+  const grsRaw = pickAmt(/(?:GRAND\s*TOTAL|GROSS\s*TOTAL)/);
+  const grsAmt = (parseFloat(grsRaw) >= 100) ? grsRaw : '';
+  const perReceiptM = up.match(/(?:PER\s*RECEIPT|RECEIPT\s*AMT|ADVANCE\s*AMOUNT)[^\d]{0,20}([\d,]+\.\d{2})/);
+  const perReceiptAmt = perReceiptM ? perReceiptM[1].replace(/,/g, '') : '';
+  const finalLabeledAmt = pickAmt(/(?:FINAL\s*AMOUNT|GRAND\s*(?:TOTAL|AMOUNT)|NET\s*PAYABLE|PAYABLE\s*AMOUNT)/);
+  const anyTotalAmt = pickAmt(/(?<!SUB\.?\s*)\bTOTAL\b/);
+  let totAmt = finalLabeledAmt || grsAmt || perReceiptAmt || anyTotalAmt;
+  const subVal = parseFloat(String(netAmt || '').replace(/,/g, '')) || editions.reduce((a, e) => a + (parseFloat(e[7]) || 0), 0);
+  const gstSum = (parseFloat(sgAmt) || 0) + (parseFloat(cgAmt) || 0);
+  const expectedGrand = (subVal > 0 && gstSum > 0) ? +(subVal + gstSum).toFixed(2) : 0;
+  if (wordsAmt >= 100 && (!totAmt || Number(totAmt) < 100 || Math.abs(Number(totAmt) - wordsAmt) > 1)) {
+    if (!expectedGrand || Math.abs(wordsAmt - expectedGrand) <= 2 || !finalLabeledAmt) {
+      totAmt = wordsAmt.toFixed(2);
+    }
+  } else if (expectedGrand > 0 && (!totAmt || Math.abs(Number(totAmt) - expectedGrand) > 2) && wordsAmt === 0) {
+    if (!finalLabeledAmt && Number(totAmt) < expectedGrand) totAmt = expectedGrand.toFixed(2);
+  }
+
+  if (colAmt) setVal('colourAmt', colAmt);
+  if (disAmt) setVal('discountAmt', disAmt);
+  if (netAmt) setVal('netAmount', netAmt);
+  if (sgAmt)  setVal('sgstAmt', sgAmt);
+  if (cgAmt)  setVal('cgstAmt', cgAmt);
+  const igAmt = pickAmt(/\bIGST\b/);
+  if (parseFloat(igAmt) > 0) setVal('igstAmt', igAmt);
+  if (extAmt && extAmt !== colAmt) setVal('extraCharge', extAmt);
+  if (grsAmt && grsAmt !== totAmt && parseFloat(grsAmt) >= 100) setVal('grossTotal', grsAmt);
+  if (totAmt && parseFloat(totAmt) >= 100) setVal('invoiceTotal', totAmt);
+  else if (wordsAmt >= 100) setVal('invoiceTotal', wordsAmt.toFixed(2));
+
+  render();
+  queueSave();
+}
+
+// ================= EXPORTS =================
+async function buildDocxBlob() {
+  const zip = await JSZip.loadAsync(LETTER_TEMPLATE, { base64: true });
+  zip.file('word/document.xml', filledLetterXml());
+  return await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+async function downloadWord() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await buildDocxBlob());
+  a.download = `${importedName}_payment_advice.docx`;
+  a.click();
+}
+// The letter's wording is only about newspaper advertisements
+const noLetter = () => !isAd() && (alert(L('The payment letter is worded for newspaper advertisements only. This bill type has no letter format yet.', 'ચુકવણી પત્રનું લખાણ ફક્ત સમાચારપત્રની જાહેરાત માટે છે. આ પ્રકારના બિલ માટે પત્રનો નમૂનો હજી નથી.')), true);
+$('wordBtn').onclick = async () => {
+  if (noLetter()) return;
+  try {
+    if (await approveCurrent()) await downloadWord();
+  } catch (e) {
+    alert('Word export error: ' + e.message);
+  }
+};
+
+$('pdfBtn').onclick = async () => {
+  if (noLetter()) return;
+  const parts = letterParts(true);
+  if (!await approveCurrent()) return;
+  const w = window.open('', '_blank');
+  w.document.write(`<html><head><meta charset="utf-8"><title>${escHtml(importedName)}_payment_advice</title>
+  <style>
+    @page{size:A4;margin:18mm}
+    body{font-family:Shruti,'Nirmala UI','Noto Sans Gujarati',sans-serif;font-size:11pt;line-height:1.6;color:#000;margin:0;white-space:pre-wrap}
+    .hl{background:#ff0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    section+section{page-break-before:always} tr{page-break-inside:avoid}
+  </style></head><body>${parts.map(s => `<section>${s}</section>`).join('')}
+  <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);
+  w.document.close();
+};
+
+$('copyBtn').onclick = () => navigator.clipboard.writeText(docText(false)).then(() => showToast(L('Text copied', 'લખાણ copy થયું')));
+
+// ================= SAVED BILLS (kept in this browser, with the original file) =================
+const dbReady = new Promise((ok, no) => {
+  const q = indexedDB.open('hd-hisabdesk', 1);
+  q.onupgradeneeded = () => { q.result.createObjectStore('bills', { keyPath: 'id' }); q.result.createObjectStore('files', { keyPath: 'id' }); };
+  q.onsuccess = () => ok(q.result);
+  q.onerror = () => no(q.error);
+});
+const dbRun = (store, mode, fn) => dbReady.then(db => new Promise((ok, no) => {
+  const t = db.transaction(store, mode), q = fn(t.objectStore(store));
+  t.oncomplete = () => ok(q && q.result);
+  t.onerror = t.onabort = () => no(t.error);
+}));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const fileKey = f => f.name + '|' + f.size;
+const STATUS = { Waiting: 'બાકી', Ready: 'તૈયાર', Check: 'તપાસો', Failed: 'નિષ્ફળ', Approved: 'મંજૂર' };
+const statusText = s => L(s, STATUS[s] || s);
+
+function setCurrent(id, file) { clearTimeout(draftTimer); curId = id; curFile = file; }
+
+async function putBill(rec) {
+  const i = docList.findIndex(r => r.id === rec.id);
+  if (i >= 0) docList[i] = rec; else docList.push(rec);
+  localStorage.setItem('lastChange', Date.now());
+  try {
+    await dbRun('bills', 'readwrite', s => s.put(rec));
+    $('saveStatus').textContent = L('✓ Saved ', '✓ સેવ ') + new Date().toLocaleTimeString('en-IN');
+  } catch (e) {
+    $('saveStatus').textContent = L('⚠ Not saved', '⚠ સેવ ન થયું');
+    throw e;
+  }
+}
+// Saves what is on screen. Without a given status the checks decide between Ready and Check.
+async function saveCurrent(status, extraIssues = []) {
+  clearTimeout(draftTimer);
+  const isNew = !curId;
+  if (isNew) curId = newId();
+  const id = curId, file = curFile, old = docList.find(r => r.id === id) || { id, savedAt: Date.now() };
+  const c = calc(), issues = [...extraIssues, ...qcIssues().iss.filter(x => !x.startsWith('✅'))];
+  const fields = Object.fromEntries(FIELDS.map(f => [f[0], val(f[0])]));
+  const rec = {
+    ...old, input: importedName, key: old.key || (file ? fileKey(file) : ''),
+    category: $('billType').value, fields, editions: editions.map(e => [...e]), ocr: $('ocrText').value,
+    inv: pages.length ? pages.findIndex(p => p.label === 'Invoice') : (old.inv ?? -1),
+    ro: pages.length ? pages.findIndex(p => p.label === 'RO Letter') : (old.ro ?? -1),
+    vendor: fields.vendor, vendorGu: fields.vendorGu, billNo: fields.billNo, billDate: fields.billDate, roNo: fields.roNo, fy: fields.fy,
+    account: cleanAccount(fields.account), ifsc: fields.ifsc, gstin: cleanGSTIN(fields.gstin),
+    sub: +c.sub.toFixed(2), withoutGst: +c.tax.toFixed(2), gstAmount: +c.gst.toFixed(2),
+    sgst: +c.sgst.toFixed(2), cgst: +c.cgst.toFixed(2), igst: +c.igst.toFixed(2), amount: +c.tot.toFixed(2),
+    mode: extractionMode, issues, status: status || (issues.length ? 'Check' : 'Ready')
+  };
+  if (isNew && file) await dbRun('files', 'readwrite', s => s.put({ id, blob: file }));
+  await putBill(rec);
+  renderList();
+  return rec;
+}
+// Typed corrections are saved by themselves; changing an approved bill sends it back for checking
+function queueSave() {
+  clearTimeout(draftTimer);
+  if (batchRunning || (!curId && !curFile && !val('billNo'))) return;
+  $('saveStatus').textContent = '';
+  draftTimer = setTimeout(flushSave, 500);
+  savePending = true;
+}
+let savePending = false;
+async function flushSave() {
+  if (!savePending) return;
+  savePending = false;
+  const old = docList.find(r => r.id === curId);
+  try { await saveCurrent(old && old.status === 'Approved' ? 'Check' : undefined); } catch (e) { console.warn(e); }
+}
+async function approveCurrent() {
+  if (!confirmChecks()) return false;
+  savePending = false;
+  saveBankMaster();
+  const rec = await saveCurrent('Approved');
+  rec.approvedAt = Date.now();
+  await putBill(rec);
+  renderList();
+  return true;
+}
+function showBlankBill() {
+  pages = [];
+  renderThumbnails();
+  $('invView').style.display = 'none';
+  $('invEmpty').style.display = '';
+}
+let openToken = 0;
+async function openBill(id) {
+  if (batchRunning) return showToast(L('Pause the batch first', 'પહેલાં batch અટકાવો'));
+  const rec = docList.find(r => r.id === id);
+  if (!rec) return;
+  await flushSave();
+  const token = ++openToken;
+  switchView('');
+  busy(L('Opening the bill...', 'બિલ ખૂલે છે...'));
+  setCurrent(null, null);
+  importedName = rec.input;
+  resetForm();
+  showBlankBill();
+  let loaded = [];
+  const f = await dbRun('files', 'readonly', s => s.get(id));
+  if (f) { try { loaded = await loadPages(f.blob); } catch (e) { console.warn(e); } }
+  if (token !== openToken) return;
+  setCurrent(id, null);
+  pages = loaded;
+  if (pages[rec.inv]) pages[rec.inv].label = 'Invoice';
+  if (pages[rec.ro]) pages[rec.ro].label = 'RO Letter';
+  chosen = { Invoice: true, 'RO Letter': true };
+  setType(rec.category || 'Advertisement');
+  FIELDS.forEach(k => { if (rec.fields && k[0] in rec.fields) $('f_' + k[0]).value = rec.fields[k[0]]; });
+  if (rec.editions && rec.editions.length) editions = rec.editions.map(e => [...e]);
+  $('ocrText').value = rec.ocr || '';
+  extractionMode = rec.mode || 'offline';
+  if (pages.length) showViewerPage(Math.max(0, rec.inv));
+  renderEd();
+  render();
+  $('status').innerHTML = pages.length
+    ? `<span class="badge-ok">${escHtml(rec.input)} · ${statusText(rec.status)}</span>`
+    : `<span class="badge-warn">${f ? L('⚠ This file is damaged and cannot be shown. Type the details from the paper bill.', '⚠ આ ફાઇલ બગડેલી છે, ખૂલતી નથી. કાગળના બિલ પરથી વિગત લખો.') : L('⚠ The original file is not stored here. Compare with the paper bill.', '⚠ મૂળ ફાઇલ અહીં નથી. કાગળના બિલ સાથે સરખાવો.')}</span>`;
+}
+// Bills without a vendor name (failed ones) come last
+const byVendor = (a, b) => !a.vendor - !b.vendor || (a.vendor || '').localeCompare(b.vendor || '');
+const toCheck = r => ['Ready', 'Check', 'Failed'].includes(r.status);
+// Bills of the same vendor follow each other, so the same bank details are checked together
+async function openNext(vendor) {
+  const list = docList.filter(r => toCheck(r) && r.id !== curId);
+  const next = list.find(r => vendor && r.vendor === vendor) || list.sort((a, b) => byVendor(a, b))[0];
+  if (next) return openBill(next.id);
+  $('status').innerHTML = `<span class="badge-ok">${L('✓ Approved. No more bills to check.', '✓ મંજૂર. તપાસવાનું કોઈ બિલ બાકી નથી.')}</span>`;
+}
+$('approveBtn').onclick = async () => {
+  if (!pages.length && !val('billNo') && !val('vendor')) return showToast(L('Open a bill first', 'પહેલાં બિલ ખોલો'));
+  try {
+    if (!await approveCurrent()) return;
+    if (isAd()) await downloadWord();
+    await openNext(val('vendor'));
+  } catch (e) { alert(L('Could not finish: ', 'પૂરું ન થયું: ') + e.message); }
+};
+
+async function moveToRecycle(id) {
+  const rec = docList.find(r => r.id === id);
+  if (!rec || batchRunning) return showToast(L('Pause the batch first', 'પહેલાં batch અટકાવો'));
+  docList = docList.filter(r => r.id !== id);
+  rec.removedAt = Date.now();
+  recycleBin.unshift(rec);
+  if (curId === id) { setCurrent(null, null); savePending = false; importedName = 'Payment_Draft'; resetForm(); showBlankBill(); }
+  await dbRun('bills', 'readwrite', s => s.put(rec));
+  renderList();
+  showToast(L('Bill deleted', 'બિલ કાઢી નાખ્યું'));
+}
+async function restoreFromRecycle(id) {
+  const rec = recycleBin.find(r => r.id === id);
+  if (!rec) return;
+  recycleBin = recycleBin.filter(r => r.id !== id);
+  delete rec.removedAt;
+  await putBill(rec);
+  renderList();
+  showToast(L('Bill restored', 'બિલ પાછું આવ્યું'));
+}
+async function deleteForever(ids) {
+  if (!ids.length || !confirm(L(`Delete ${ids.length} bill(s) forever, with the original file? This cannot be undone.`, `${ids.length} બિલ મૂળ ફાઇલ સાથે કાયમ માટે જશે. આ પાછું નહીં આવે. આગળ વધવું છે?`))) return;
+  recycleBin = recycleBin.filter(r => !ids.includes(r.id));
+  await dbRun('bills', 'readwrite', s => { ids.forEach(i => s.delete(i)); });
+  await dbRun('files', 'readwrite', s => { ids.forEach(i => s.delete(i)); });
+  renderList();
+}
+
+// ================= SUMMARY =================
+const fld = k => r => (r.fields && r.fields[k]) || '';
+// heading, Gujarati heading, value, kind: t text, n money, d date
+const COLS = [
+  ['Status', 'સ્થિતિ', r => r.status, 't'], ['Vendor', 'વિક્રેતા', r => r.vendorGu || r.vendor || r.input, 't'], ['Bill no.', 'બિલ નંબર', r => r.billNo || '', 't'],
+  ['Bill date', 'બિલ તારીખ', r => r.billDate || '', 'd'], ['Bill type', 'બિલ પ્રકાર', r => r.category || '', 't'], ['Company name', 'કંપનીનું નામ', r => r.vendor || '', 't'],
+  ['Items total', 'આઇટમ સરવાળો', r => r.sub, 'n'], ['Extra', 'વધારાનો', r => +fld('colourAmt')(r) || 0, 'n'], ['Discount', 'ડિસ્કાઉન્ટ', r => +fld('discountAmt')(r) || 0, 'n'],
+  ['Before GST', 'GST પહેલાં', r => r.withoutGst, 'n'], ['SGST', 'SGST', r => r.sgst, 'n'], ['CGST', 'CGST', r => r.cgst, 'n'], ['IGST', 'IGST', r => r.igst, 'n'],
+  ['GST total', 'કુલ GST', r => r.gstAmount, 'n'], ['Total', 'કુલ રકમ', r => r.amount, 'n'],
+  ['Account holder', 'ખાતેદાર', fld('party'), 't'], ['Bank', 'બેંક', fld('bank'), 't'], ['Branch', 'શાખા', fld('branch'), 't'], ['Account no.', 'ખાતા નંબર', r => r.account || '', 't'], ['IFSC', 'IFSC', r => r.ifsc || '', 't'],
+  ['Vendor GSTIN', 'વિક્રેતા GSTIN', fld('gstin'), 't'], ['RO no.', 'RO નંબર', r => r.roNo || '', 't'], ['RO date', 'RO તારીખ', fld('roDate'), 'd'], ['Ad date', 'જાહેરાત તારીખ', fld('adDate'), 'd'],
+  ['Warnings', 'ચેતવણી', r => r.status === 'Approved' ? '' : (r.issues || []).map(x => x.replace(/^[❌⚠]\uFE0F?\s*/u, '')).join('; '), 't'],
+  ['File', 'ફાઇલ', r => r.input || '', 't'], ['Saved on', 'સેવ તારીખ', r => r.savedAt ? new Date(r.savedAt).toLocaleDateString('en-GB') : '', 'd']
+];
+const billMonth = r => { const m = /^\d{2}\/(\d{2})\/(\d{4})$/.exec(r.billDate || ''); return m ? `${m[2]}-${m[1]}` : ''; };
+function shownBills() {
+  const q = $('sumSearch').value.trim().toLowerCase(), mo = $('sumMonth').value, ty = $('sumType').value, st = $('sumStatus').value;
+  return docList.filter(r => (!mo || billMonth(r) === mo) && (!ty || r.category === ty) && (!st || r.status === st) &&
+    (!q || COLS.some(c => String(c[2](r) ?? '').toLowerCase().includes(q))))
+    .sort((a, b) => byVendor(a, b) || (a.savedAt || 0) - (b.savedAt || 0));
+}
+const rupees = n => (+n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sumOf = (list, k) => list.reduce((a, r) => a + (+r[k] || 0), 0);
+function renderList() {
+  $('tabActiveCount').textContent = docList.length;
+  $('recycleCount').textContent = recycleBin.length;
+  renderBatch();
+  renderBackupNote();
+  if (currentView !== 'summary') return;
+  const keep = $('sumMonth').value;
+  const months = [...new Set(docList.map(billMonth).filter(Boolean))].sort().reverse();
+  $('sumMonth').innerHTML = `<option value="">${L('All months', 'બધા મહિના')}</option>` + months.map(m => `<option value="${m}">${m.slice(5)}/${m.slice(0, 4)}</option>`).join('');
+  $('sumMonth').value = months.includes(keep) ? keep : '';
+  const list = shownBills();
+  $('sumTotals').innerHTML = [[L('Bills', 'બિલ'), list.length], [L('Before GST', 'GST પહેલાં'), '₹ ' + rupees(sumOf(list, 'withoutGst'))], ['GST', '₹ ' + rupees(sumOf(list, 'gstAmount'))], [L('Total', 'કુલ રકમ'), '₹ ' + rupees(sumOf(list, 'amount'))],
+    [L('To check', 'તપાસવાનાં'), list.filter(toCheck).length], [L('Approved', 'મંજૂર'), list.filter(r => r.status === 'Approved').length]]
+    .map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join('');
+  $('sumHead').innerHTML = `<tr><th>${L('No.', 'ક્રમ')}</th>${COLS.map(c => `<th${c[3] === 'n' ? ' class="num"' : ''}>${L(c[0], c[1])}</th>`).join('')}<th></th></tr>`;
+  $('sumBody').innerHTML = list.map((r, i) => `<tr onclick="openBill('${r.id}')"><td>${i + 1}</td>${COLS.map((c, j) => {
+    const v = c[2](r);
+    if (j === 0) return `<td><span class="st ${escHtml(r.status)}">${escHtml(statusText(r.status))}</span></td>`;
+    if (j === 1) return `<td><button type="button" class="link">${escHtml(v)}</button></td>`;
+    return c[3] === 'n' ? `<td class="num">${v ? rupees(v) : ''}</td>` : `<td title="${escHtml(v)}">${escHtml(v)}</td>`;
+  }).join('')}<td><button type="button" class="btn sm" aria-label="${L('Delete', 'કાઢી નાખો')}" title="${L('Delete', 'કાઢી નાખો')}" onclick="event.stopPropagation();moveToRecycle('${r.id}')">🗑</button></td></tr>`).join('') ||
+    `<tr><td colspan="${COLS.length + 2}" style="padding:20px;color:var(--muted)">${L('No bills here.', 'કોઈ બિલ નથી.')}</td></tr>`;
+  $('recycleBody').innerHTML = recycleBin.map((r, i) => `<tr><td>${i + 1}</td><td>${r.removedAt ? new Date(r.removedAt).toLocaleDateString('en-GB') : ''}</td><td>${escHtml(r.vendorGu || r.vendor || r.input)}</td><td>${escHtml(r.billNo)}</td><td class="num">${rupees(r.amount)}</td>
+    <td><button type="button" class="btn sm" onclick="restoreFromRecycle('${r.id}')">${L('Restore', 'પાછું લાવો')}</button> <button type="button" class="btn sm danger" onclick="deleteForever(['${r.id}'])">${L('Delete forever', 'કાયમ માટે કાઢો')}</button></td></tr>`).join('') ||
+    `<tr><td colspan="6" style="padding:20px;color:var(--muted)">${L('Empty', 'ખાલી છે')}</td></tr>`;
+}
+['sumSearch', 'sumMonth', 'sumType', 'sumStatus'].forEach(k => $(k).addEventListener('input', () => renderList()));
+$('emptyRecycleBtn').onclick = () => deleteForever(recycleBin.map(r => r.id));
+
+function excelSheet(heads, kinds, rows, totals) {
+  const ws = {}, put = (r, c, cell) => { ws[XLSX.utils.encode_cell({ r, c })] = cell; };
+  heads.forEach((h, c) => put(0, c, { t: 's', v: h }));
+  rows.forEach((row, i) => row.forEach((v, c) => {
+    const d = kinds[c] === 'd' && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+    if (kinds[c] === 'n') put(i + 1, c, { t: 'n', v: +v || 0, z: '#,##0.00' });
+    else if (d) put(i + 1, c, { t: 'n', v: Date.UTC(+d[3], d[2] - 1, +d[1]) / 864e5 + 25569, z: 'dd/mm/yyyy' });
+    else put(i + 1, c, { t: 's', v: String(v ?? ''), z: '@' }); // account numbers stay text
+  }));
+  let last = rows.length;
+  if (totals) {
+    last++;
+    put(last, 0, { t: 's', v: 'Total' });
+    kinds.forEach((k, c) => {
+      const col = XLSX.utils.encode_col(c);
+      if (k === 'n') put(last, c, { t: 'n', f: `SUBTOTAL(9,${col}2:${col}${last})`, v: +rows.reduce((a, r) => a + (+r[c] || 0), 0).toFixed(2), z: '#,##0.00' });
+    });
+  }
+  ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: last, c: heads.length - 1 } });
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: heads.length - 1 } }) };
+  ws['!cols'] = heads.map((h, c) => ({ wch: Math.min(40, Math.max(h.length + 3, ...rows.map(r => String(r[c] ?? '').length + 2))) }));
+  return ws;
+}
+const today = () => new Date().toLocaleDateString('en-CA');
+$('excelAllBtn').onclick = () => {
+  const list = shownBills();
+  if (!list.length) return alert(L('The list is empty.', 'યાદી ખાલી છે.'));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, excelSheet(['No.', ...COLS.map(c => c[0])], ['i', ...COLS.map(c => c[3])], list.map((r, i) => [i + 1, ...COLS.map(c => c[2](r))]), true), 'Summary');
+  const items = list.flatMap(r => (r.editions || []).filter(e => e[0] || +e[7]).map(e => [r.vendorGu || r.vendor, r.billNo, r.billDate, e[0], e[5], e[6], e[7]]));
+  if (items.length) XLSX.utils.book_append_sheet(wb, excelSheet(['Vendor', 'Bill no.', 'Bill date', 'Details', 'Qty', 'Rate', 'Amount'], ['t', 't', 'd', 't', 'n', 'n', 'n'], items), 'Items');
+  XLSX.writeFile(wb, `HD-HisabDesk_Summary_${today()}.xlsx`);
+};
+
+// ================= BACKUP =================
+$('backupBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'HD-HisabDesk', savedAt: Date.now(), bills: [...docList, ...recycleBin], banks: bankMaster() })], { type: 'application/json' }));
+  a.download = `HD-HisabDesk_Backup_${today()}.json`;
+  a.click();
+  localStorage.setItem('lastBackup', Date.now());
+  renderBackupNote();
+};
+function renderBackupNote() {
+  const last = +localStorage.getItem('lastBackup') || 0, changed = +localStorage.getItem('lastChange') || 0;
+  const due = docList.length && changed > last && Date.now() - last > 864e5;
+  $('backupNote').textContent = due ? L('⚠ Save a backup (Summary → Backup)', '⚠ Backup સેવ કરો (સારાંશ → Backup)') : '';
+}
+// Bills saved by older versions of this app
+const upgradeBill = r => r.id ? r : {
+  ...r, id: newId(), status: 'Approved', category: 'Advertisement', savedAt: null, issues: [], editions: [], inv: -1, ro: -1,
+  fields: Object.fromEntries(['customer', 'vendor', 'vendorGu', 'billNo', 'billDate', 'roNo', 'fy', 'account', 'ifsc'].map(k => [k, r[k] || '']).concat([['netAmount', r.withoutGst || ''], ['invoiceTotal', r.amount || '']]))
+};
+// Adds only the bills that are missing here, so a newer correction is never overwritten
+async function addMissing(bills) {
+  let n = 0;
+  for (const b of bills) {
+    const all = [...docList, ...recycleBin];
+    if (b.id ? all.some(r => r.id === b.id) : all.some(r => r.input === b.input && r.billNo === b.billNo)) continue;
+    const rec = upgradeBill(b);
+    if (rec.status === 'Waiting') rec.status = 'Failed'; // its file is not in the backup
+    (rec.removedAt ? recycleBin : docList).push(rec);
+    await dbRun('bills', 'readwrite', s => s.put(rec));
+    n++;
+  }
+  return n;
+}
+$('restoreFile').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const bills = Array.isArray(d) ? d : d.bills;
+    if (!Array.isArray(bills)) throw new Error('format');
+    const n = await addMissing(bills);
+    if (d.banks) localStorage.setItem('gstinBankMaster', JSON.stringify({ ...d.banks, ...bankMaster() }));
+    renderList();
+    alert(L(`${n} bills restored.`, `${n} બિલ પાછાં આવ્યાં.`));
+  } catch (err) { alert(L('This is not a valid backup file.', 'Backup ફાઇલ બરાબર નથી.')); }
+};
+async function loadBills() {
+  const all = await dbRun('bills', 'readonly', s => s.getAll());
+  docList = all.filter(r => !r.removedAt);
+  recycleBin = all.filter(r => r.removedAt);
+  if (!localStorage.getItem('oldBillsMoved')) {
+    const old = k => JSON.parse(localStorage.getItem(k) || '[]');
+    await addMissing([...old('docList'), ...old('recycleBin').map(r => ({ ...r, removedAt: Date.now() }))]);
+    localStorage.setItem('oldBillsMoved', '1');
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+}
+$('clearBtn').onclick = async () => {
+  await flushSave();
+  openToken++;
+  setCurrent(null, null);
+  importedName = 'Payment_Draft';
+  resetForm();
+  showBlankBill();
+  $('status').innerHTML = `<div class="badge-ok">${L('✓ Open the next bill.', '✓ નવું બિલ ખોલો.')}</div>`;
+};
+
+// ================= ERP WORKSPACE ENHANCEMENTS =================
+let currentView = '';
+let previewMode = 'all';
+
+function showToast(msg, ms = 2800) {
+  const t = $('erpToast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// '' closes every panel and returns to the one-page sheet
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.panel').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  $('shade').classList.toggle('on', !!view);
+  if (view === 'preview') renderPreviewSection();
+  if (view === 'summary') { setRegisterTab('active'); renderList(); }
+}
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => switchView(b.dataset.open));
+$('shade').onclick = () => switchView('');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') switchView(''); });
+// Enter and Tab go to the next cell, as in Excel
+$('data').addEventListener('keydown', e => {
+  if (e.target.tagName !== 'INPUT' || (e.key !== 'Enter' && e.key !== 'Tab')) return;
+  const cells = () => [...$('data').querySelectorAll('input')].filter(x => x.offsetParent);
+  const next = cells().indexOf(e.target) + (e.shiftKey ? -1 : 1);
+  if (next < 0 || next >= cells().length) return;
+  e.preventDefault();
+  e.target.blur(); // saves the cell, which can redraw the table
+  const el = cells()[next];
+  if (el) { el.focus(); el.select(); }
+});
+
+function setRegisterTab(tab) {
+  document.querySelectorAll('.reg-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if ($('regPaneActive')) $('regPaneActive').style.display = tab === 'active' ? '' : 'none';
+  if ($('regPaneRecycle')) $('regPaneRecycle').style.display = tab === 'recycle' ? 'block' : 'none';
+}
+
+function renderPreviewSection() {
+  if (!isAd()) { $('preview').textContent = L('The payment letter is worded for newspaper advertisements only. This bill type has no letter format yet.', 'ચુકવણી પત્રનું લખાણ ફક્ત સમાચારપત્રની જાહેરાત માટે છે. આ પ્રકારના બિલ માટે પત્રનો નમૂનો હજી નથી.'); return; }
+  const parts = letterParts(true);
+  $('preview').innerHTML = previewMode === 'all' ? parts.join('') : parts[+previewMode[1] - 1];
+}
+
+const _origRender = render;
+render = function() {
+  _origRender();
+  const { flags } = qcIssues();
+  const need = requiredFields();
+  [...MAIN_FIELDS, ...LETTER_REFS].forEach(k => $('f_' + k).classList.toggle('flag-warn', !!flags[k] || (!val(k) && (isAd() || need.includes(k)))));
+  if (currentView === 'preview') renderPreviewSection();
+};
+
+document.querySelectorAll('.reg-tab').forEach(el => {
+  el.onclick = () => setRegisterTab(el.dataset.tab);
+});
+document.querySelectorAll('.pv-tab').forEach(el => {
+  el.onclick = () => {
+    previewMode = el.dataset.pv;
+    document.querySelectorAll('.pv-tab').forEach(b => b.classList.toggle('active', b.dataset.pv === previewMode));
+    renderPreviewSection();
+  };
+});
+
+// ================= SCANNING =================
+let extractionMode = 'offline';
+const GEMINI_CLOUD_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
+
+async function sleepMs(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function readGemini(targetPages, apiKey, inBatch) {
+  const parts = [];
+  const prompt = `Extract the data of one Indian bill as strict JSON matching this schema:
+{
+  "bill_type": "Advertisement | Food | Housekeeping | Other",
+  "vendor_gu": "string",
+  "vendor_legal": "string",
+  "gstin": "string",
+  "pan": "string",
+  "party_gst": "string",
+  "bill_no": "string",
+  "bill_date": "DD/MM/YYYY",
+  "ro_no": "string",
+  "bill_ro_no": "string",
+  "bill_ro_date": "DD/MM/YYYY",
+  "ro_date": "DD/MM/YYYY",
+  "bank": "string",
+  "party": "string",
+  "account": "string",
+  "ifsc": "string",
+  "branch": "string",
+  "caption": "string",
+  "ads_type": "string",
+  "through": "string",
+  "sgst_pct": number,
+  "cgst_pct": number,
+  "igst_pct": number,
+  "colour_extra_amt": number,
+  "discount_amt": number,
+  "net_amount": number,
+  "sgst_amt": number,
+  "cgst_amt": number,
+  "igst_amt": number,
+  "grand_total": number,
+  "items": [{"desc":"string","pos":"string","date":"string","size":"string","col":"string","qty":number,"rate":number,"amount":number}]
+}
+bill_type is Advertisement for newspaper advertisement bills, Food for meals, snacks, tea or catering, Housekeeping for cleaning, sanitation or housekeeping goods and services, otherwise Other.
+colour_extra_amt is any colour, service or other extra charge added before GST, and discount_amt any discount subtracted before GST, in rupees.
+net_amount is the taxable amount BEFORE GST. grand_total is the final payable amount INCLUDING GST and round-off.
+If several GST rates are printed, sgst_amt, cgst_amt and igst_amt are the totals over all rates, and the percentages are 0.
+items[].qty is the quantity; items[].amount is the line amount before GST.
+items[].date is the date the advertisement was published (insertion date), not the bill date.
+The customer (To / M/s / Client) is always the Director of Social Defence (Samaj Suraksha), Gandhinagar. The vendor is the newspaper, shop, hotel or supplier that issued the bill.
+vendor_gu is only for advertisement bills: the newspaper's name in Gujarati script, without edition, city or the word દૈનિક unless it is part of the name.
+vendor_legal is the vendor's shop or company name printed on the invoice.
+gstin and pan belong to the vendor (often near the bank details or declaration); party_gst belongs to the customer. Never put the customer's GSTIN in gstin.
+party is the payee, the vendor's bank account holder: the exact name printed after "in favour of" or with the bank details, otherwise the vendor's company name. Never the customer.
+ro_no is the letter number at the top of the RO Letter page, copied exactly as printed; if there is no RO Letter page, use the RO number on the invoice.
+bill_ro_no is the RO / release order / reference number printed on the Invoice page (it looks like MAHITI/VPN/G/2026-27/ANY-30, and may be inside the item description).
+bill_ro_date is the RO date printed on the Invoice page, if any.
+ro_date is the date at the top of the RO Letter page (તા.), read digit by digit; if there is no RO Letter page, use the RO date on the invoice.
+If several bank accounts are printed, use the first one, and take bank, account, ifsc and branch from that same one.
+Use empty string or 0 if not present. Do not invent numbers.`;
+  parts.push({ text: prompt });
+
+  for (const p of targetPages) {
+    const cv = prepCanvas(p.canvas, 1600);
+    const b64 = cv.toDataURL('image/jpeg', 0.85).split(',')[1];
+    parts.push({ text: `Page Role: ${p.label}` });
+    parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
+  }
+
+  // The next model is tried when one is busy, not available, or leaves out the important details
+  let lastErr = null, best = null, busyModels = 0;
+  const lacking = d => (d.grand_total > 0 ? 0 : 2) + (d.vendor_legal || d.vendor_gu ? 0 : 1) + (d.bill_type === 'Advertisement' ? (d.account ? 0 : 1) + (d.ifsc ? 0 : 1) + (d.bill_no ? 0 : 1) : 0);
+  for (const modelName of GEMINI_CLOUD_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      busy(L('Gemini is reading the bill...', 'Gemini બિલ વાંચે છે...'));
+      let status = 0, text = '';
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(90000),
+          body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json' } })
+        });
+        status = resp.status;
+        text = await resp.text();
+      } catch (err) { text = err.message; } // no internet, or no answer in 90 seconds
+      if (status === 200) {
+        let d = null;
+        try { d = JSON.parse(JSON.parse(text).candidates[0].content.parts[0].text); if (Array.isArray(d)) d = d[0]; } catch (err) { lastErr = new Error('Gemini gave no readable answer'); }
+        if (d && typeof d === 'object') {
+          if (!lacking(d)) return d;
+          if (!best || lacking(d) < lacking(best)) best = d;
+        }
+        break;
+      }
+      lastErr = new Error(`Gemini ${status || 'no answer'} (${modelName}): ${text.slice(0, 160)}`);
+      if (status === 404) break;
+      if (status === 0 || status === 429 || status >= 500) {
+        if (attempt < 2 && status && !(inBatch && status === 429)) { await sleepMs((attempt + 1) * 3000); continue; }
+        busyModels++;
+        break;
+      }
+      lastErr.badKey = status === 401 || status === 403 || /API.?key/i.test(text);
+      throw lastErr;
+    }
+  }
+  if (best) return best;
+  lastErr = lastErr || new Error('Gemini did not answer');
+  lastErr.wait = busyModels > 0;
+  throw lastErr;
+}
+
+function applyGeminiPayloadToForm(d) {
+  if (!d || typeof d !== 'object') return;
+  setType(d.bill_type || 'Advertisement');
+  const ad = isAd();
+  const pub = ad && PUB_LIST.find(x => x[0].test([d.vendor_gu, d.vendor_legal].join(' ')));
+  if (ad) setVal('vendorGu', pub ? pub[1] : d.vendor_gu);
+  setVal('vendor', d.vendor_legal);
+  $('f_gstin').value = isOwnGSTIN(d.gstin || '') ? '' : cleanGSTIN(d.gstin || '');
+  setVal('pan', d.pan);
+  if (!val('partyGst')) setVal('partyGst', cleanGSTIN(d.party_gst || ''));
+  setVal('billNo', d.bill_no);
+  if (d.bill_date) setVal('billDate', normDate(d.bill_date));
+  if (ad) setVal('roNo', d.ro_no);
+  if (ad && d.ro_date) setVal('roDate', normDate(d.ro_date));
+  setVal('bank', d.bank);
+  $('f_party').value = isOwnOffice(d.party) ? '' : (d.party || '').trim();
+  setVal('account', cleanAccount(d.account || ''));
+  setVal('ifsc', cleanIFSC(d.ifsc || ''));
+  setVal('branch', d.branch);
+  setVal('caption', d.caption);
+  setVal('adsType', d.ads_type);
+  setVal('through', d.through);
+  if (!ad) {
+    ['sgstPct', 'cgstPct', 'igstPct'].forEach(k => $('f_' + k).value = '0');
+    $('f_gstPct').value = String((+d.sgst_pct || 0) + (+d.cgst_pct || 0) + (+d.igst_pct || 0));
+  }
+  if (typeof d.sgst_pct === 'number') setVal('sgstPct', d.sgst_pct);
+  if (typeof d.cgst_pct === 'number') setVal('cgstPct', d.cgst_pct);
+  if (typeof d.igst_pct === 'number') setVal('igstPct', d.igst_pct);
+  if (d.colour_extra_amt > 0) setVal('colourAmt', Number(d.colour_extra_amt).toFixed(2));
+  if (d.discount_amt > 0) setVal('discountAmt', Number(d.discount_amt).toFixed(2));
+  if (typeof d.net_amount === 'number' && d.net_amount > 0) setVal('netAmount', d.net_amount.toFixed(2));
+  if (typeof d.sgst_amt === 'number' && d.sgst_amt > 0) setVal('sgstAmt', d.sgst_amt.toFixed(2));
+  if (typeof d.cgst_amt === 'number' && d.cgst_amt > 0) setVal('cgstAmt', d.cgst_amt.toFixed(2));
+  if (typeof d.igst_amt === 'number' && d.igst_amt > 0) setVal('igstAmt', d.igst_amt.toFixed(2));
+  if (typeof d.grand_total === 'number' && d.grand_total >= (ad ? 100 : 0.01)) setVal('invoiceTotal', d.grand_total.toFixed(2));
+  if (Array.isArray(d.items) && d.items.length) {
+    editions = d.items.map(it => [
+      it.desc || '', it.pos || (ad ? 'LP' : ''), normDate(it.date || ''),
+      it.size || (ad ? '25' : ''), it.col || (ad ? '4' : ''),
+      Number(it.qty) || 0, Number(it.rate) || 0, Number(it.amount) || 0
+    ]);
+    if (ad) setVal('adDate', editions[0][2]);
+    renderEd();
+  }
+  render();
+}
+
+// The key is typed once and kept in this browser only, never inside this file
+['geminiApiKey', 'ocrSpaceKey', 'ocrLang', 'batchGap'].forEach(k => {
+  if (localStorage.getItem(k)) $(k).value = localStorage.getItem(k);
+  $(k).addEventListener('change', e => localStorage.setItem(k, e.target.value.trim()));
+});
+function applyLang() {
+  document.documentElement.lang = uiLang;
+  document.querySelectorAll('[data-gu]').forEach(el => {
+    if (!('en' in el.dataset)) el.dataset.en = el.textContent;
+    el.textContent = L(el.dataset.en, el.dataset.gu);
+  });
+  document.querySelectorAll('[data-gu-ph]').forEach(el => {
+    if (!('enPh' in el.dataset)) el.dataset.enPh = el.placeholder;
+    el.placeholder = L(el.dataset.enPh, el.dataset.guPh);
+  });
+  renderThumbnails();
+  renderList();
+  render();
+}
+$('uiLang').value = uiLang;
+$('uiLang').addEventListener('change', e => {
+  uiLang = e.target.value;
+  localStorage.setItem('uiLang', uiLang);
+  $('status').innerHTML = '';
+  applyLang();
+});
+$('saveSettings').onclick = () => { switchView(''); showToast(L('Settings saved', 'સેટિંગ સેવ થયું')); };
+const cloudAllowed = {};
+function askCloud(service) {
+  return cloudAllowed[service] = cloudAllowed[service] ||
+    confirm(L(`The bill pages (with bank details) will be sent over the internet to ${service}.\n\nOK = send\nCancel = do not send, read on this computer only`, `બિલનાં પાનાં (બેંક વિગત સાથે) ઇન્ટરનેટથી ${service} ને મોકલાશે.\n\nOK = મોકલો\nCancel = મોકલ્યા વગર આ કમ્પ્યુટર પર જ વાંચો`));
+}
+
+const TEMP_OCRSPACE_API_KEY = 'helloworld'; // Free non-restricted public key fallback; replace if you have your own
+
+async function readCloud(p) {
+  if (p.text && p.text.length > 100) return p.text;
+  const form = new FormData();
+  form.append('apikey', $('ocrSpaceKey').value.trim() || TEMP_OCRSPACE_API_KEY);
+  form.append('base64Image', prepCanvas(p.canvas, 1500).toDataURL('image/jpeg', 0.82));
+  form.append('language', 'eng');
+  form.append('OCREngine', '2');
+  const resp = await fetch('https://api.ocr.space/parse/image', { method: 'POST', body: form });
+  if (!resp.ok) throw new Error(`OCR.space ${resp.status}`);
+  const data = await resp.json();
+  if (data.IsErroredOnProcessing) throw new Error([].concat(data.ErrorMessage || 'OCR.space').join('; '));
+  // the shared demo key adds a note of its own to the text
+  return (data.ParsedResults || []).map(r => r.ParsedText || '').join('\n').replace(/\[Note: the 'helloworld'[^\]]*\]/g, '').trim();
+}
+
+const busy = msg => { $('status').innerHTML = `<span class="badge-ok">⏳ ${escHtml(msg)}</span>`; };
+function guessType(text) {
+  if (pages.some(p => p.label === 'RO Letter') || /ADVERTISEMENT|RELEASE\s*ORDER|INSERTION/i.test(text)) return 'Advertisement';
+  if (/HOUSE\s*-?\s*KEEP|CLEANING|SANITA|SWEEP|PHENYL/i.test(text)) return 'Housekeeping';
+  if (/FOOD|CATER|HOTEL|RESTAURANT|SNACK|\bTEA\b|LUNCH|DINNER|THALI|SWEETS/i.test(text)) return 'Food';
+  return 'Other';
+}
+const scanTargets = () => { const s = pages.filter(p => p.label !== 'None'); return s.length ? s : [pages[0]]; };
+
+// Gemini models first when a key is saved, then Cloud OCR, then this computer's own OCR
+async function scanBill() {
+  if ($('scanBtn').disabled) return;
+  if (finding) { $('scanBtn').disabled = true; await finding; await sleepMs(0); $('scanBtn').disabled = false; }
+  if (!pages.length) return showToast(L('Open a bill first', 'પહેલાં બિલ ખોલો'));
+  const targets = scanTargets(), key = $('geminiApiKey').value.trim(), failed = [];
+  let mode = '';
+  $('scanBtn').disabled = true;
+  savePending = false;
+  resetForm();
+  try {
+    if (key) {
+      try {
+        const payload = await readGemini(targets, key);
+        $('ocrText').value = JSON.stringify(payload, null, 2);
+        applyGeminiPayloadToForm(payload);
+        mode = 'cloud_gemini';
+      } catch (err) { failed.push('Gemini'); console.warn(err); }
+    }
+    if (!mode && askCloud('OCR.space')) {
+      try {
+        busy(L('Cloud OCR is reading the bill...', 'Cloud OCR બિલ વાંચે છે...'));
+        // Cloud OCR cannot read Gujarati, so the RO letter is read on this computer
+        await Promise.all(targets.map(async p => { p.ocr = await (p.label === 'RO Letter' ? readOffline(p) : readCloud(p)); }));
+        mode = 'cloud_ocrspace';
+      } catch (err) { failed.push('Cloud OCR'); console.warn(err); }
+    }
+    if (!mode) { for (const p of targets) p.ocr = await readOffline(p); mode = 'offline'; }
+    if (mode !== 'cloud_gemini') {
+      $('ocrText').value = targets.map(p => `--- [${p.label}] ---\n${p.ocr}`).join('\n\n');
+      setType(guessType($('ocrText').value));
+      extractFromPages();
+    }
+    extractionMode = mode;
+    savePending = false;
+    await saveCurrent();
+    const name = L({ cloud_gemini: 'Gemini', cloud_ocrspace: 'Cloud OCR', offline: 'this computer' }[mode], { cloud_gemini: 'Gemini થી', cloud_ocrspace: 'Cloud OCR થી', offline: 'કમ્પ્યુટર પર' }[mode]);
+    const not = failed.join(', ');
+    $('status').innerHTML = failed.length
+      ? `<span class="badge-warn">⚠ ${L(`${not} did not work. Read by ${name}: compare every detail with the bill carefully.`, `${not} ચાલ્યું નહીં, ${name} વંચાયું. દરેક વિગત બિલ સાથે ધ્યાનથી સરખાવો.`)}</span>`
+      : `<span class="badge-ok">✓ ${L(`Read by ${name}. Compare with the bill on the left.`, `${name} વંચાઈ ગયું. ડાબી બાજુના બિલ સાથે સરખાવો.`)}</span>`;
+  } catch (err) {
+    $('status').innerHTML = `<span class="badge-warn">⚠ ${L(`The bill could not be read: ${escHtml(err.message)}. Type the details.`, `બિલ વંચાયું નહીં: ${escHtml(err.message)}. વિગત હાથે લખો.`)}</span>`;
+  } finally {
+    $('scanBtn').disabled = false;
+  }
+}
+$('scanBtn').onclick = scanBill;
+
+// ================= BATCH: one bill at a time, with a gap, until none is waiting =================
+async function addToBatch(files) {
+  let added = 0, skipped = 0;
+  for (const f of files) {
+    if (!/\.(pdf|png|jpe?g|webp)$/i.test(f.name) || docList.some(r => r.key === fileKey(f))) { skipped++; continue; }
+    const rec = { id: newId(), savedAt: Date.now(), input: f.name.replace(/\.[^.]+$/, ''), key: fileKey(f), status: 'Waiting', category: '', fields: {}, editions: [], issues: [], inv: -1, ro: -1 };
+    await dbRun('files', 'readwrite', s => s.put({ id: rec.id, blob: f }));
+    await putBill(rec);
+    added++;
+    if (added % 10 === 0) { batchNote = L(`Adding files... ${added}`, `ફાઇલ ઉમેરાય છે... ${added}`); renderBatch(); }
+  }
+  batchNote = L(`${added} files added.`, `${added} ફાઇલ ઉમેરાઈ.`) + (skipped ? ' ' + L(`${skipped} skipped (already in the list or not a bill file).`, `${skipped} છોડી (પહેલેથી યાદીમાં છે અથવા બિલની ફાઇલ નથી).`) : '');
+  renderList();
+}
+function renderBatch() {
+  const n = s => docList.filter(r => r.status === s).length;
+  $('batchCounts').innerHTML = Object.keys(STATUS).map(s => `<span class="st ${s}">${statusText(s)} <b>${n(s)}</b></span>`).join('');
+  $('batchCount').textContent = n('Waiting');
+  $('batchNote').textContent = batchNote;
+  $('batchStart').disabled = batchRunning || !n('Waiting');
+  $('batchPause').disabled = !batchRunning || batchStop;
+  $('batchRetry').disabled = batchRunning || !n('Failed');
+}
+const setNote = t => { batchNote = t; renderBatch(); };
+async function pauseUntil(time) {
+  while (Date.now() < time) {
+    if (batchStop) throw Object.assign(new Error('stopped'), { stopped: true });
+    await sleepMs(Math.min(1000, time - Date.now()));
+  }
+}
+async function geminiInBatch(targets, key) {
+  for (let w = 0; ; w++) {
+    await pauseUntil(lastCall + 1000 * Math.max(0, +$('batchGap').value || 0));
+    lastCall = Date.now();
+    try { return await readGemini(targets, key, true); }
+    catch (err) {
+      if (!err.wait) throw err;
+      const until = Date.now() + [1, 3, 10, 30][Math.min(w, 3)] * 60000, at = new Date(until).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      setNote(L(`Gemini limit reached or no internet. Trying again at ${at}.`, `Gemini ની મર્યાદા આવી અથવા ઇન્ટરનેટ નથી. ${at} વાગ્યે ફરી પ્રયત્ન થશે.`));
+      await pauseUntil(until);
+    }
+  }
+}
+async function runBatch() {
+  const key = $('geminiApiKey').value.trim();
+  if (batchRunning) return;
+  if (!key) { switchView('settings'); return alert(L('Paste the Gemini key in Settings first. The batch needs it.', 'પહેલાં સેટિંગમાં Gemini key નાખો. Batch માટે જરૂરી છે.')); }
+  await flushSave();
+  openToken++;
+  batchRunning = true;
+  batchStop = false;
+  document.querySelector('.work').inert = true;
+  document.querySelectorAll('.bar [data-idle]').forEach(b => b.disabled = true);
+  let lock = null, ended = '';
+  const keepAwake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* not available: Windows sleep must be off */ } };
+  const onShow = () => { if (document.visibilityState === 'visible') keepAwake(); };
+  keepAwake();
+  document.addEventListener('visibilitychange', onShow);
+  const total = docList.filter(r => r.status === 'Waiting').length;
+  let done = 0;
+  try {
+    for (let rec; !batchStop && (rec = docList.find(r => r.status === 'Waiting'));) {
+      setNote(L(`Reading bill ${done + 1} of ${total}: ${rec.input}`, `બિલ ${done + 1} / ${total} વંચાય છે: ${rec.input}`));
+      try {
+        const f = await dbRun('files', 'readonly', s => s.get(rec.id));
+        if (!f) throw new Error(L('The file is missing', 'ફાઇલ નથી'));
+        setCurrent(rec.id, null);
+        importedName = rec.input;
+        resetForm();
+        pages = await loadPages(f.blob);
+        const found = await autoPages();
+        showViewerPage(Math.max(0, pages.findIndex(p => p.label === 'Invoice')));
+        const payload = await geminiInBatch(scanTargets(), key);
+        $('ocrText').value = JSON.stringify(payload, null, 2);
+        applyGeminiPayloadToForm(payload);
+        extractionMode = 'cloud_gemini';
+        const saved = await saveCurrent(undefined, found ? [] : [L('⚠ Invoice page is not certain, please check it', '⚠ બિલનું પાનું ચોક્કસ નથી, તપાસો')]);
+        // two bills of one vendor with different accounts: both must be checked
+        for (const r of docList) if (r.status === 'Ready' && differentBank(r, saved)) await putBill({ ...r, status: 'Check', issues: [...r.issues, L(`⚠ Another bill of this vendor has a different account or IFSC (${saved.account} / ${saved.ifsc})`, `⚠ આ વિક્રેતાના બીજા બિલમાં ખાતું કે IFSC અલગ છે (${saved.account} / ${saved.ifsc})`)] });
+        done++;
+      } catch (err) {
+        if (err.stopped) break;
+        if (err.badKey) { ended = L('Stopped: Gemini did not accept the key. Check it in Settings.', 'અટક્યું: Gemini એ key સ્વીકારી નહીં. સેટિંગમાં તપાસો.'); break; }
+        console.warn(err);
+        await putBill({ ...rec, status: 'Failed', issues: ['❌ ' + err.message] });
+        done++;
+      }
+      renderList();
+    }
+  } catch (err) { ended = L('Stopped: ', 'અટક્યું: ') + err.message; }
+  finally {
+    batchRunning = false;
+    document.removeEventListener('visibilitychange', onShow);
+    if (lock) lock.release().catch(() => {});
+    document.querySelector('.work').inert = false;
+    document.querySelectorAll('.bar [data-idle]').forEach(b => b.disabled = false);
+    setCurrent(null, null);
+    importedName = 'Payment_Draft';
+    resetForm();
+    showBlankBill();
+    const left = docList.filter(r => r.status === 'Waiting').length;
+    batchNote = ended || (left ? L(`Paused. ${left} bills are still waiting.`, `અટકાવ્યું. ${left} બિલ બાકી છે.`) : L('✓ All bills are read. Press "Start checking".', '✓ બધાં બિલ વંચાઈ ગયાં. "તપાસ શરૂ કરો" દબાવો.'));
+    $('status').textContent = batchNote;
+    renderList();
+  }
+}
+$('batchAdd').onclick = () => $('batchFiles').click();
+$('batchFiles').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await addToBatch(f).catch(err => setNote(L('Files could not be added: ', 'ફાઇલ ઉમેરાઈ નહીં: ') + err.message)); };
+$('batchStart').onclick = runBatch;
+$('batchPause').onclick = () => { batchStop = true; setNote(L('Pausing after this bill...', 'આ બિલ પછી અટકશે...')); };
+$('batchRetry').onclick = async () => { for (const r of docList.filter(r => r.status === 'Failed')) await putBill({ ...r, status: 'Waiting', issues: [] }); renderList(); };
+$('batchCheck').onclick = () => batchRunning ? showToast(L('Pause the batch first', 'પહેલાં batch અટકાવો')) : openNext();
+window.addEventListener('beforeunload', e => { if (batchRunning) e.preventDefault(); });
+
+// Init
+renderEd();
+applyLang();
+loadLetterTemplate().then(() => render());
+loadBills().then(() => {
+  renderList();
+  render();
+  const n = docList.filter(r => r.status === 'Waiting').length;
+  if (n) batchNote = L(`${n} bills are waiting. Press Start to go on.`, `${n} બિલ બાકી છે. આગળ વધવા શરૂ કરો દબાવો.`);
+  renderBatch();
+}).catch(e => alert(L('Saved bills could not be opened: ', 'સેવ કરેલાં બિલ ખૂલ્યાં નહીં: ') + e.message));
+if ($('status')) {
+  const pdfOk = typeof pdfjsLib !== 'undefined';
+  $('status').innerHTML = pdfOk
+    ? `<div class="badge-ok">${L('✓ Ready. Press "1. Open Bill".', '✓ તૈયાર છે. "1. બિલ ખોલો" દબાવો.')}</div>`
+    : `<div class="badge-warn">${L('⚠ Check the internet connection, then open this page again.', '⚠ ઇન્ટરનેટ જોડાણ તપાસો, પછી પાનું ફરી ખોલો.')}</div>`;
+}
+</script>
+</body>
+</html>
