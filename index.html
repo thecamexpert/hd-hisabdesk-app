@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>HD-HisabDesk v47.4</title>
+<meta name="robots" content="noindex"><title>HD-HisabDesk v47.5</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -13,7 +13,7 @@
     --ok-bg:#E2F0D9; --ok-tx:#245C1A; --warn-bg:#FFF4CE; --warn-tx:#6B4E00; --err-bg:#FDE7E9; --err-tx:#A4262C; }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; overflow:hidden; color:var(--text); background:#fff; }
-  body { display:grid; grid-template-rows:40px minmax(0,1fr) 24px; font:13px/1.3 'Segoe UI','Nirmala UI',Shruti,sans-serif; }
+  body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:40px minmax(0,1fr) 24px; font:13px/1.3 'Segoe UI','Nirmala UI',Shruti,sans-serif; }
   button, input, select, textarea { font:inherit; color:inherit; }
 
   .bar { border-bottom:2px solid var(--gold); display:flex; align-items:center; gap:6px; padding:0 8px; background:var(--head); color:#fff; white-space:nowrap; }
@@ -48,7 +48,7 @@
 
   .data { display:flex; flex-direction:column; min-height:0; overflow-y:auto; }
   .hd { display:flex; align-items:center; justify-content:space-between; height:22px; padding:0 6px; background:var(--soft); color:var(--headd); font-weight:700; font-size:12px; border-bottom:1px solid var(--line); flex-shrink:0; }
-  .sheet { display:grid; grid-template-columns:1fr 1fr; flex-shrink:0; }
+  .sheet { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); flex-shrink:0; }
   .field-row { display:grid; grid-template-columns:104px minmax(0,1fr); height:23px; border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
   .field-row label { background:var(--lab); padding:0 6px; line-height:22px; font-size:12px; white-space:nowrap; overflow:hidden; border-right:1px solid var(--line); }
   .field-row input, td input { width:100%; height:100%; border:0; padding:0 6px; background:transparent; min-width:0; }
@@ -127,6 +127,15 @@
   .pill { font-weight:700; } .pill.ok { color:var(--ok-tx); } .pill.warn { color:var(--err-tx); }
   #erpToast { position:fixed; right:16px; bottom:34px; z-index:90; padding:8px 14px; background:#323130; color:#fff; border-radius:3px; opacity:0; pointer-events:none; }
   #erpToast.show { opacity:1; }
+  /* smaller laptops, or a larger Windows display size */
+  @media (max-width:1240px) {
+    .bar { gap:3px; padding:0 6px; } .bar b { margin-right:2px; } .bar .btn { padding:0 6px; font-size:12px; }
+    .field-row { grid-template-columns:88px minmax(0,1fr); } .field-row label, .field-row input, th { padding:0 4px; } .field-row input { font-size:12px; } td input { padding:0 3px; }
+  }
+  @media (max-width:1000px) {
+    body { grid-template-rows:68px minmax(0,1fr) 24px; } .bar { flex-wrap:wrap; align-content:center; } .bar .gap, .bar i { display:none; }
+    .panel { top:72px; } .panel.full { top:68px; }
+  }
 </style>
 <style id="letterCss">
   .letter { width:468pt; color:#000; font:11pt/normal Shruti,'Nirmala UI','Noto Sans Gujarati',sans-serif; }
@@ -758,6 +767,8 @@ function showSheets(html) {
   $('preview').append(probe);
   const top = probe.getBoundingClientRect().top, room = 648 * 96 / 72;
   const lines = [...probe.querySelectorAll('tr')].map(e => e.getBoundingClientRect());
+  // a table heading stays with its first row
+  probe.querySelectorAll('table').forEach(t => lines.push({ top: t.rows[0].getBoundingClientRect().top, bottom: (t.rows[1] || t.rows[0]).getBoundingClientRect().bottom }));
   probe.querySelectorAll(':scope > p').forEach(p => { const g = document.createRange(); g.selectNodeContents(p); lines.push(...g.getClientRects()); });
   const cuts = [0], total = Math.max(...lines.map(l => l.bottom)) - top;
   while (total - cuts.at(-1) > room + 4) {
@@ -1564,7 +1575,7 @@ $('pdfBtn').onclick = async () => {
   <style>
     @page{size:A4;margin:97pt 63.5pt}
     body{margin:0} ${$('letterCss').textContent}
-    section+section{page-break-before:always} tr{page-break-inside:avoid}
+    section+section{page-break-before:always} tr{page-break-inside:avoid} tr:first-child{page-break-after:avoid}
   </style></head><body>${parts.map(s => `<section class="letter">${s}</section>`).join('')}
   <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);
   w.document.close();
@@ -2238,19 +2249,29 @@ async function readBill(stopped) {
   const targets = scanTargets(), key = $('geminiApiKey').value.trim(), failed = [];
   let mode = '';
   savePending = false;
-  resetForm();
   try {
     if (key) {
       try {
         const payload = await readGemini(targets, key);
         await checkRoDate(payload);
         if (stopped()) return;
+        resetForm();
         $('ocrText').value = JSON.stringify(payload, null, 2);
         applyGeminiPayloadToForm(payload);
         mode = 'cloud_gemini';
-      } catch (err) { failed.push('Gemini'); console.warn(err); }
+      } catch (err) {
+        if (stopped()) return;
+        if (err.badKey) {
+          const note = L('Gemini did not accept the key. Paste the correct key in Settings, then press Scan Bill again.', 'Gemini એ key સ્વીકારી નહીં. સેટિંગમાં સાચી key નાખો, પછી ફરી "બિલ વાંચો" દબાવો.');
+          $('status').innerHTML = `<span class="badge-warn">⚠ ${note}</span>`;
+          alert(note);
+          return switchView('settings');
+        }
+        failed.push('Gemini'); console.warn(err);
+      }
     }
     if (stopped()) return;
+    if (!mode) resetForm();
     if (!mode && askCloud('OCR.space')) {
       try {
         busy(L('Cloud OCR is reading the bill...', 'Cloud OCR બિલ વાંચે છે...'));
