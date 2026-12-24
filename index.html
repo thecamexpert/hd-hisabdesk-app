@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>HD-HisabDesk v47.1</title>
+<meta name="robots" content="noindex"><title>HD-HisabDesk v47.2</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -144,6 +144,7 @@
   <button type="button" class="btn plain" data-open="batch"><span>Batch</span> (<span id="batchCount">0</span>)</button>
   <button type="button" class="btn plain" data-open="summary"><span data-gu="સારાંશ">Summary</span> (<span id="tabActiveCount">0</span>)</button>
   <button type="button" class="btn plain" data-open="settings" data-gu="⚙ સેટિંગ">⚙ Settings</button>
+  <button type="button" class="btn plain" id="helpBtn" data-gu="? મદદ">? Help</button>
 </div>
 
 <main class="work">
@@ -1007,6 +1008,7 @@ function showViewerPage(idx) {
   zoomFit();
 }
 $('openBtn').onclick = () => $('file').click();
+$('helpBtn').onclick = () => window.open('https://thecamexpert.github.io/hd-hisabdesk-app/help.html', '_blank', 'noopener');
 $('invWrap').addEventListener('dragover', e => e.preventDefault());
 $('invWrap').addEventListener('drop', e => {
   e.preventDefault();
